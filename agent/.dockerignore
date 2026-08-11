@@ -1,0 +1,8 @@
+node_modules
+dist
+secrets
+data
+state
+*.keystore.json
+.env*
+npm-debug.log

@@ -1,0 +1,85 @@
+import { Firestore } from "@google-cloud/firestore";
+import { BaseLedgerStore, type LedgerEntry } from "./ledger.js";
+import type { PauseState, PauseStore } from "./pause-store.js";
+
+function clean<T extends Record<string, unknown>>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as T;
+}
+
+export class FirestoreLedgerStore extends BaseLedgerStore {
+  constructor(
+    private readonly firestore: Firestore,
+    private readonly collectionName = "tac_seed_ledger",
+  ) { super(); }
+
+  async append(entry: Omit<LedgerEntry, "timestamp">): Promise<void> {
+    const timestamp = new Date().toISOString();
+    await this.firestore.collection(this.collectionName).add(clean({ timestamp, ...entry }));
+  }
+
+  async read(limit = 100): Promise<LedgerEntry[]> {
+    const snapshot = await this.firestore.collection(this.collectionName)
+      .orderBy("timestamp", "desc").limit(Math.min(Math.max(limit, 1), 500)).get();
+    return snapshot.docs.map((doc) => doc.data() as LedgerEntry);
+  }
+
+  async initialCapital(): Promise<bigint> {
+    const snapshot = await this.firestore.collection(this.collectionName).where("type", "==", "DEPOSIT_TO_FUND").get();
+    return snapshot.docs.reduce((sum, doc) => sum + BigInt((doc.data() as LedgerEntry).amountJpyc ?? "0"), 0n);
+  }
+}
+
+export class FirestorePauseStore implements PauseStore {
+  constructor(
+    private readonly firestore: Firestore,
+    private readonly documentPath = "tac_seed_state/pause",
+  ) {}
+
+  async read(): Promise<PauseState> {
+    const document = await this.firestore.doc(this.documentPath).get();
+    if (!document.exists) return { paused: true, updatedAt: new Date(0).toISOString(), reason: "safe default" };
+    return document.data() as PauseState;
+  }
+
+  async set(paused: boolean, reason?: string): Promise<PauseState> {
+    const state = clean({ paused, updatedAt: new Date().toISOString(), reason });
+    await this.firestore.doc(this.documentPath).set(state);
+    return state;
+  }
+}
+
+export type PortfolioSnapshot = {
+  timestamp: string;
+  blockNumber: number;
+  wallet: string;
+  accountingNavJpyc: string;
+  withdrawableNavJpyc: string;
+  liquidJpyc: string;
+  vaultAssetsJpyc: string;
+  vaultRatioBps: string;
+  initialCapitalJpyc: string;
+  netYieldJpyc: string;
+  returnPercent: number | null;
+  withdrawablePercent: number;
+  gasEth: string;
+  autoDepositEnabled: boolean;
+  paused: boolean;
+  risk: string;
+};
+
+export class FirestoreSnapshotStore {
+  constructor(private readonly firestore: Firestore) {}
+
+  async setCurrent(snapshot: PortfolioSnapshot): Promise<void> {
+    await this.firestore.doc("tac_seed_state/current_portfolio").set(snapshot);
+  }
+
+  async getCurrent(): Promise<PortfolioSnapshot | null> {
+    const document = await this.firestore.doc("tac_seed_state/current_portfolio").get();
+    return document.exists ? document.data() as PortfolioSnapshot : null;
+  }
+}
+
+export function createFirestore(projectId?: string): Firestore {
+  return new Firestore(projectId ? { projectId } : undefined);
+}

@@ -1,26 +1,29 @@
 import { JsonRpcProvider, type Signer } from "ethers";
 import type { TacConfig } from "./config.js";
-import { Ledger } from "./ledger.js";
-import { PauseStore } from "./pause-store.js";
+import type { LedgerStore } from "./ledger.js";
+import type { PauseStore } from "./pause-store.js";
 import { PolicyEngine } from "./policy-engine.js";
 import { PortfolioProvider } from "./portfolio-provider.js";
 import { checkDepositRisk, checkWithdrawRisk } from "./risk-checks.js";
 import { SecuredFinanceYieldAdapter } from "./yield-adapter.js";
 import { TAC_CHAIN_ID } from "./constants.js";
 import { verifyVault } from "./verification.js";
+import { createStores, type Stores } from "./store-factory.js";
 
 export class TacSeedCore {
   readonly provider: JsonRpcProvider;
   readonly portfolioProvider: PortfolioProvider;
   readonly policy = new PolicyEngine();
   readonly pauseStore: PauseStore;
-  readonly ledger: Ledger;
+  readonly ledger: LedgerStore;
+  readonly stores: Stores;
 
-  constructor(readonly config: TacConfig) {
+  constructor(readonly config: TacConfig, stores = createStores(config)) {
     this.provider = new JsonRpcProvider(config.rpcUrl, Number(config.chainId), { staticNetwork: true });
     this.portfolioProvider = new PortfolioProvider(this.provider);
-    this.pauseStore = new PauseStore(config.statePath);
-    this.ledger = new Ledger(config.ledgerPath);
+    this.stores = stores;
+    this.pauseStore = stores.pause;
+    this.ledger = stores.ledger;
   }
 
   async assertChain(): Promise<void> {

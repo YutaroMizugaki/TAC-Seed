@@ -14,3 +14,10 @@ test("rejects a different chain or Vault", () => {
 test("deposit automation is disabled by default", () => {
   assert.equal(loadConfig({}, "/tmp").autoDepositEnabled, false);
 });
+
+test("validates cloud store mode and wallet address", () => {
+  assert.throws(() => loadConfig({ TAC_STORE_MODE: "unknown" }, "/tmp"), /file or firestore/);
+  const config = loadConfig({ TAC_STORE_MODE: "firestore", TAC_WALLET_ADDRESS: "0x0000000000000000000000000000000000000001" }, "/tmp");
+  assert.equal(config.storeMode, "firestore");
+  assert.equal(config.walletAddress, "0x0000000000000000000000000000000000000001");
+});

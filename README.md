@@ -2,6 +2,8 @@
 
 > **TAC Seed V0を追加しました。** 個人の少額JPYCをSecured Finance Yield Vaultで実証運用する独立エージェントです。既存FundOS基金コントラクトとは責務を分けています。セットアップ、安全上限、復旧、deposit/withdraw手順は [`agent/TAC_SEED_V0.md`](agent/TAC_SEED_V0.md) を参照してください。
 
+> **固定費0円優先クラウド構成:** `agent`にはFirestore切替可能なread-only Cloud Run API、`dashboard`にはVercel Hobby向けNext.js Dashboardを追加しています。Cloud/VercelにはSignerやwallet秘密情報を置きません。デプロイ手順は [`deploy/gcp/README.md`](deploy/gcp/README.md)、使用量見積りは [`COST_REPORT.md`](COST_REPORT.md) を参照してください。
+
 **寄付者が回収できず、管理者も単独で資金を抜けない、監査可能な JPYC 基金の最小安全構成。**
 
 FundOS は ERC-4626 の換金可能ボルトではありません。保全元本と支出可能予算を分離し、通常運用時は承認済み助成 Proposal、終端時は固定受取先への承認済み解散以外で JPYC が流出しないことを保証します。

@@ -13,6 +13,11 @@ export type TacConfig = {
   keystorePath: string;
   ledgerPath: string;
   statePath: string;
+  storeMode: "file" | "firestore";
+  gcpProjectId?: string;
+  firestoreLedgerCollection: string;
+  firestorePauseDocument: string;
+  walletAddress?: string;
 };
 
 function assertFixedAddress(env: NodeJS.ProcessEnv, name: string, expected: string): void {
@@ -27,6 +32,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
   assertFixedAddress(env, "TAC_JPYC_ADDRESS", JPYC_ADDRESS);
   assertFixedAddress(env, "TAC_VAULT_ADDRESS", VAULT_ADDRESS);
   assertFixedAddress(env, "TAC_STRATEGY_ADDRESS", STRATEGY_ADDRESS);
+  const storeMode = env.TAC_STORE_MODE ?? "file";
+  if (storeMode !== "file" && storeMode !== "firestore") throw new Error("TAC_STORE_MODE must be file or firestore");
   return {
     rpcUrl: env.TAC_RPC_URL ?? "https://ethereum-rpc.publicnode.com",
     chainId,
@@ -37,5 +44,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
     keystorePath: path.resolve(cwd, env.TAC_KEYSTORE_PATH ?? "./secrets/tac-seed-wallet.json"),
     ledgerPath: path.resolve(cwd, env.TAC_LEDGER_PATH ?? "./data/tac-seed-ledger.jsonl"),
     statePath: path.resolve(cwd, env.TAC_STATE_PATH ?? "./state/tac-seed-state.json"),
+    storeMode,
+    gcpProjectId: env.GOOGLE_CLOUD_PROJECT,
+    firestoreLedgerCollection: env.TAC_FIRESTORE_LEDGER_COLLECTION ?? "tac_seed_ledger",
+    firestorePauseDocument: env.TAC_FIRESTORE_PAUSE_DOCUMENT ?? "tac_seed_state/pause",
+    walletAddress: env.TAC_WALLET_ADDRESS ? getAddress(env.TAC_WALLET_ADDRESS) : undefined,
   };
 }
