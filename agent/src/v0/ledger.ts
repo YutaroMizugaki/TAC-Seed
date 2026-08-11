@@ -11,11 +11,30 @@ export type LedgerEntry = {
   amountEth?: string;
   txHash?: string;
   blockNumber?: number;
+  navJpyc?: string;
+  metadata?: Record<string, string | number | boolean | null>;
   note?: string;
 };
 
-export class Ledger {
-  constructor(private readonly ledgerPath: string) {}
+export interface LedgerStore {
+  append(entry: Omit<LedgerEntry, "timestamp">): Promise<void>;
+  read(limit?: number): Promise<LedgerEntry[]>;
+  initialCapital(): Promise<bigint>;
+}
+
+export abstract class BaseLedgerStore implements LedgerStore {
+  abstract append(entry: Omit<LedgerEntry, "timestamp">): Promise<void>;
+  abstract read(limit?: number): Promise<LedgerEntry[]>;
+
+  async initialCapital(): Promise<bigint> {
+    return (await this.read())
+      .filter((entry) => entry.type === "DEPOSIT_TO_FUND")
+      .reduce((sum, entry) => sum + BigInt(entry.amountJpyc ?? "0"), 0n);
+  }
+}
+
+export class FileLedgerStore extends BaseLedgerStore {
+  constructor(private readonly ledgerPath: string) { super(); }
 
   async append(entry: Omit<LedgerEntry, "timestamp">): Promise<void> {
     await ensurePrivateParent(this.ledgerPath);
@@ -25,19 +44,18 @@ export class Ledger {
     await chmod(this.ledgerPath, 0o600);
   }
 
-  async read(): Promise<LedgerEntry[]> {
+  async read(limit?: number): Promise<LedgerEntry[]> {
     try {
       const body = await readFile(this.ledgerPath, "utf8");
-      return body.split("\n").filter(Boolean).map((line) => JSON.parse(line) as LedgerEntry);
+      const entries = body.split("\n").filter(Boolean).map((line) => JSON.parse(line) as LedgerEntry);
+      return limit == null ? entries : entries.slice(-limit).reverse();
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
       throw error;
     }
   }
 
-  async initialCapital(): Promise<bigint> {
-    return (await this.read())
-      .filter((entry) => entry.type === "DEPOSIT_TO_FUND")
-      .reduce((sum, entry) => sum + BigInt(entry.amountJpyc ?? "0"), 0n);
-  }
 }
+
+// Backward-compatible local name used by V0 callers.
+export class Ledger extends FileLedgerStore {}

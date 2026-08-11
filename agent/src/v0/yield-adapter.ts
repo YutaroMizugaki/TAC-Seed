@@ -1,7 +1,7 @@
 import { Contract, formatEther, type Provider, type Signer, ZeroAddress } from "ethers";
 import { ERC20_ABI, VAULT_ABI } from "./contracts.js";
 import { JPYC_ADDRESS, VAULT_ADDRESS } from "./constants.js";
-import type { Ledger } from "./ledger.js";
+import type { LedgerStore } from "./ledger.js";
 
 export interface YieldAdapter {
   previewDeposit(assets: bigint): Promise<bigint>;
@@ -18,7 +18,7 @@ export class SecuredFinanceYieldAdapter implements YieldAdapter {
   constructor(
     private readonly signer: Signer,
     private readonly provider: Provider,
-    private readonly ledger: Ledger,
+    private readonly ledger: LedgerStore,
   ) {
     this.jpyc = new Contract(JPYC_ADDRESS, ERC20_ABI, signer);
     this.vault = new Contract(VAULT_ADDRESS, VAULT_ABI, signer);

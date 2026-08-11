@@ -3,7 +3,12 @@ import { writePrivateFile } from "./files.js";
 
 export type PauseState = { paused: boolean; updatedAt: string; reason?: string };
 
-export class PauseStore {
+export interface PauseStore {
+  read(): Promise<PauseState>;
+  set(paused: boolean, reason?: string): Promise<PauseState>;
+}
+
+export class FilePauseStore implements PauseStore {
   constructor(private readonly statePath: string) {}
 
   async read(): Promise<PauseState> {

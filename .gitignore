@@ -1,6 +1,10 @@
 # Dependencies
 node_modules/
 agent/dist/
+dashboard/.next/
+dashboard/node_modules/
+dashboard/*.tsbuildinfo
+.vercel/
 
 # Foundry
 contracts/cache/
