@@ -7,9 +7,13 @@
     "build": "tsc",
     "start": "node dist/run.js",
     "dev": "tsx src/run.ts",
-    "monitor": "tsx src/run.ts"
+    "monitor": "tsx src/run.ts",
+    "tac:v0": "tsx src/v0/cli.ts",
+    "test:v0": "node --import tsx --test src/v0/*.test.ts"
   },
   "dependencies": {
+    "@inquirer/prompts": "^8.5.2",
+    "ethers": "^6.17.0",
     "viem": "^2.21.0"
   },
   "devDependencies": {
