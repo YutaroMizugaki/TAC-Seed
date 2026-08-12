@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { BasePortfolioStatus, DefiOpportunities, Transaction } from "./api";
+import type { BaseBalanceStatus, BasePortfolioStatus, DefiOpportunities, Transaction } from "./api";
 import { configuredWalletAddress } from "./wallet";
 
 const BASE_RPC_URL = process.env.TAC_BASE_RPC_URL ?? "https://mainnet.base.org";
@@ -60,6 +60,26 @@ async function coinbasePrice(asset: "ETH" | "USDC"): Promise<bigint> {
   return parsePrice(rate);
 }
 
+async function balances(): Promise<BaseBalanceStatus> {
+  const walletArg = WALLET.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+  const [blockHex, ethHex, usdcHex] = await Promise.all([
+    rpc("eth_blockNumber", []),
+    rpc("eth_getBalance", [WALLET, "latest"]),
+    rpc("eth_call", [{ to: USDC, data: `0x70a08231${walletArg}` }, "latest"]),
+  ]);
+  return {
+    chain: "Base",
+    chainId: 8453,
+    timestamp: new Date().toISOString(),
+    blockNumber: Number(BigInt(blockHex)),
+    wallet: WALLET,
+    assets: {
+      usdc: { address: USDC, balance: decimal(BigInt(usdcHex), USDC_SCALE) },
+      eth: { balance: decimal(BigInt(ethHex), WEI, 18) },
+    },
+  };
+}
+
 async function portfolio(): Promise<BasePortfolioStatus> {
   const walletArg = WALLET.toLowerCase().replace(/^0x/, "").padStart(64, "0");
   const [blockHex, ethHex, usdcHex, ethJpy, usdcJpy] = await Promise.all([
@@ -116,6 +136,7 @@ const opportunities: DefiOpportunities = {
 };
 
 export async function directBaseFallback<T>(path: string): Promise<T> {
+  if (path.startsWith("/api/v1/balances")) return await balances() as T;
   if (path.startsWith("/api/v1/portfolio")) return await portfolio() as T;
   if (path.startsWith("/api/v1/transactions")) return { transactions: [] as Transaction[] } as T;
   if (path.startsWith("/api/v1/system")) return system as T;

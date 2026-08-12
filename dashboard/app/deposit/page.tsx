@@ -1,6 +1,5 @@
 import QRCode from "qrcode";
-import { api, type BasePortfolioStatus } from "../../lib/api";
-import { formatCurrency } from "../../lib/format";
+import { api, type BaseBalanceStatus } from "../../lib/api";
 import { addressPreview, configuredWalletAddress, sameAddress } from "../../lib/wallet";
 import { DataUnavailable } from "../unavailable";
 import { CopyButton } from "./copy-button";
@@ -42,20 +41,20 @@ const routes = [
 
 type DepositView = {
   wallet: string | null;
-  portfolio: BasePortfolioStatus | null;
+  balances: BaseBalanceStatus | null;
   blockedReason: "mismatch" | "unavailable" | null;
 };
 
 async function resolveDeposit(): Promise<DepositView> {
   const configured = configuredWalletAddress();
   try {
-    const portfolio = await api<BasePortfolioStatus>("/api/v1/portfolio", 0);
-    if (!sameAddress(portfolio.wallet, configured)) {
-      return { wallet: null, portfolio: null, blockedReason: "mismatch" };
+    const balances = await api<BaseBalanceStatus>("/api/v1/balances", 0);
+    if (!sameAddress(balances.wallet, configured)) {
+      return { wallet: null, balances: null, blockedReason: "mismatch" };
     }
-    return { wallet: configured, portfolio, blockedReason: null };
+    return { wallet: configured, balances, blockedReason: null };
   } catch {
-    return { wallet: null, portfolio: null, blockedReason: "unavailable" };
+    return { wallet: null, balances: null, blockedReason: "unavailable" };
   }
 }
 
@@ -68,21 +67,8 @@ export default async function DepositPage() {
   }
 }
 
-function balanceNote(portfolio: BasePortfolioStatus): string {
-  if (portfolio.risk === "STALE") {
-    return "ライブ読み取りに失敗したためキャッシュを表示しています。着金直後は反映されていない可能性があります。";
-  }
-  if (portfolio.risk === "PRICING_UNAVAILABLE" || portfolio.pricing.source === "unavailable") {
-    return `${new Date(portfolio.timestamp).toLocaleString("ja-JP")} 時点のオンチェーン残高です。円換算は取得できていません。`;
-  }
-  if (portfolio.pricing.source.includes("cached rates")) {
-    return `${new Date(portfolio.timestamp).toLocaleString("ja-JP")} 時点のオンチェーン残高です。円換算はキャッシュ価格です。`;
-  }
-  return `${new Date(portfolio.timestamp).toLocaleString("ja-JP")} 時点の読み取りです。`;
-}
-
 async function DepositContent() {
-  const { wallet, portfolio, blockedReason } = await resolveDeposit();
+  const { wallet, balances, blockedReason } = await resolveDeposit();
   const preview = wallet ? addressPreview(wallet) : null;
   const qr = wallet
     ? await QRCode.toDataURL(wallet, {
@@ -92,8 +78,6 @@ async function DepositContent() {
       color: { dark: "#07110d", light: "#ffffff" },
     })
     : null;
-  const stale = portfolio?.risk === "STALE";
-
   return <>
     <span className="eyebrow">Receive assets</span>
     <h2>入金</h2>
@@ -111,19 +95,16 @@ async function DepositContent() {
 
     <section className="deposit-balances">
       <h3>現在のBase残高</h3>
-      {wallet && portfolio && !stale ? <>
+      {wallet && balances ? <>
         <div className="deposit-results">
-          <div><span>USDC</span><strong>{portfolio.assets.usdc.balance}</strong></div>
-          <div><span>ETH</span><strong>{Number(portfolio.assets.eth.balance).toFixed(6)}</strong></div>
-          <div><span>総資産</span><strong>{formatCurrency(portfolio.totalValueJpy)}</strong></div>
-          <div><span>Block</span><strong>{portfolio.blockNumber.toLocaleString("ja-JP")}</strong></div>
+          <div><span>USDC</span><strong>{balances.assets.usdc.balance}</strong></div>
+          <div><span>ETH</span><strong>{Number(balances.assets.eth.balance).toFixed(6)}</strong></div>
+          <div><span>Block</span><strong>{balances.blockNumber.toLocaleString("ja-JP")}</strong></div>
         </div>
-        <p className="subtle">{balanceNote(portfolio)}</p>
+        <p className="subtle">{new Date(balances.timestamp).toLocaleString("ja-JP")} 時点のオンチェーン残高です。価格APIやキャッシュには依存しません。</p>
       </> : <p className="form-error">{blockedReason === "mismatch"
         ? "ウォレット不一致のため残高も表示しません。"
-        : stale
-          ? "キャッシュ残高は着金確認に使いません。ライブ読み取りの復旧後に再読み込みしてください。"
-          : "残高を取得できませんでした。着金確認はライブ残高が戻ってから行ってください。"}</p>}
+        : "残高を取得できませんでした。着金確認はライブ残高が戻ってから行ってください。"}</p>}
     </section>
 
     {wallet && qr && preview ? <>

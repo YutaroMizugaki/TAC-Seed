@@ -58,11 +58,14 @@ function service(overrides: Partial<BaseTreasuryService> = {}): BaseTreasuryServ
   } as unknown as BaseTreasuryService;
 }
 
-function stores(snapshot: unknown | null): Stores {
+function stores(snapshot: unknown | null, snapshotError?: Error): Stores {
   return {
     ledger: { read: async () => [] },
     pause: { read: async () => ({ paused: true, updatedAt: new Date(0).toISOString() }) },
-    snapshots: { getBaseCurrent: async () => snapshot },
+    snapshots: { getBaseCurrent: async () => {
+      if (snapshotError) throw snapshotError;
+      return snapshot;
+    } },
   } as unknown as Stores;
 }
 
@@ -77,6 +80,16 @@ test("portfolio prefers a live chain read over a cached snapshot", async () => {
   const read = createBaseTreasuryReadService(service({
     readWithMarket: async () => live,
   }), stores(snapshotFor(walletA)));
+  const result = await read.portfolio() as { blockNumber: number; wallet: string };
+  assert.equal(result.blockNumber, 99);
+  assert.equal(result.wallet, walletA);
+});
+
+test("portfolio keeps reading live balances when the snapshot store fails", async () => {
+  const live = buildBaseTreasurySnapshot(config, onchain, prices, []);
+  const read = createBaseTreasuryReadService(service({
+    readWithMarket: async () => live,
+  }), stores(null, new Error("firestore down")));
   const result = await read.portfolio() as { blockNumber: number; wallet: string };
   assert.equal(result.blockNumber, 99);
   assert.equal(result.wallet, walletA);

@@ -21,7 +21,13 @@ export function cacheMatchesWallet(cached: { wallet?: string } | null | undefine
 export function createBaseTreasuryReadService(service: BaseTreasuryService, stores: Stores, opportunities?: DefiOpportunityService): TacSeedReadService {
   return {
     async portfolio() {
-      const cached = await stores.snapshots?.getBaseCurrent();
+      let cached: BaseTreasurySnapshot | null | undefined;
+      try {
+        cached = await stores.snapshots?.getBaseCurrent();
+      } catch {
+        // Cache availability must never gate a live on-chain balance read.
+        cached = undefined;
+      }
       const usableCache = cacheMatchesWallet(cached, service.config.walletAddress) ? cached : undefined;
       try {
         const onchain = await service.readOnchain();

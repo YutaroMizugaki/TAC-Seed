@@ -108,6 +108,10 @@ async function handler(request: IncomingMessage, response: ServerResponse): Prom
   }
   if (request.method !== "GET") return json(response, 405, { error: "read-only API" });
 
+  if (url.pathname === "/api/v1/balances") {
+    if (!baseTreasury) return json(response, 404, { error: "Base balances unavailable in legacy mode" });
+    return json(response, 200, await baseTreasury.readBalances());
+  }
   if (url.pathname === "/api/v1/portfolio") {
     return json(response, 200, await read.portfolio());
   }

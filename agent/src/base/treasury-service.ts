@@ -18,6 +18,18 @@ export type OnchainBalances = {
   ethWei: bigint;
 };
 
+export type BaseBalanceStatus = {
+  chain: "Base";
+  chainId: number;
+  timestamp: string;
+  blockNumber: number;
+  wallet: string;
+  assets: {
+    usdc: { address: string; balance: string };
+    eth: { balance: string };
+  };
+};
+
 export type BaseTreasurySnapshot = {
   phase: string;
   chain: string;
@@ -41,6 +53,20 @@ export type BaseTreasurySnapshot = {
 
 function ratioBps(value: bigint, total: bigint): bigint {
   return total === 0n ? 0n : value * 10_000n / total;
+}
+
+export function buildBaseBalanceStatus(config: BaseTreasuryConfig, onchain: OnchainBalances): BaseBalanceStatus {
+  return {
+    chain: "Base",
+    chainId: Number(BASE_CHAIN_ID),
+    timestamp: new Date().toISOString(),
+    blockNumber: onchain.blockNumber,
+    wallet: config.walletAddress,
+    assets: {
+      usdc: { address: config.usdcAddress, balance: formatUnits(onchain.usdcUnits, BASE_USDC_DECIMALS) },
+      eth: { balance: formatEther(onchain.ethWei) },
+    },
+  };
 }
 
 export function buildBaseTreasurySnapshot(
@@ -174,6 +200,10 @@ export class BaseTreasuryService {
       this.ledger.read(500),
     ]);
     return buildBaseTreasurySnapshot(this.config, onchain, prices, ledger);
+  }
+
+  async readBalances(): Promise<BaseBalanceStatus> {
+    return buildBaseBalanceStatus(this.config, await this.readOnchain());
   }
 
   async read(): Promise<BaseTreasurySnapshot> {
