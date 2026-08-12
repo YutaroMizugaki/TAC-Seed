@@ -21,3 +21,10 @@ test("validates cloud store mode and wallet address", () => {
   assert.equal(config.storeMode, "firestore");
   assert.equal(config.walletAddress, "0x0000000000000000000000000000000000000001");
 });
+
+test("pins KMS versions and fixed execution limits", () => {
+  assert.throws(() => loadConfig({ TAC_SIGNER_BACKEND: "google-kms", TAC_KMS_KEY_VERSION: "projects/p/locations/l/keyRings/r/cryptoKeys/k/cryptoKeyVersions/latest" }, "/tmp"), /numeric/);
+  assert.throws(() => loadConfig({ TAC_MAX_TRANSACTION_JPYC: "1001" }, "/tmp"), /fixed limit/);
+  const config = loadConfig({ TAC_SIGNER_BACKEND: "google-kms", TAC_KMS_KEY_VERSION: "projects/p/locations/l/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1", EXECUTION_MODE: "dry-run" }, "/tmp");
+  assert.equal(config.executionMode, "dry-run");
+});

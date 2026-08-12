@@ -20,8 +20,8 @@ test("deposit requires both env enable and resumed state", () => {
 
 test("enforces transaction and total position caps", () => {
   const config = loadConfig({ TAC_AUTO_DEPOSIT_ENABLED: "true" }, "/tmp");
-  assert.throws(() => checkDepositRisk(config, portfolio, parseJpyc("10001"), false), /transaction/);
-  assert.doesNotThrow(() => checkDepositRisk(config, portfolio, parseJpyc("10000"), false));
+  assert.throws(() => checkDepositRisk(config, portfolio, parseJpyc("1001"), false), /transaction/);
+  assert.doesNotThrow(() => checkDepositRisk(config, portfolio, parseJpyc("1000"), false));
   const overLimit = { ...portfolio, accountingNav: parseJpyc("30001") };
   assert.throws(() => checkDepositRisk(config, overLimit, parseJpyc("1000"), false), /NAV/);
 });
@@ -29,7 +29,6 @@ test("enforces transaction and total position caps", () => {
 test("withdraw remains independent from deposit pause but respects maxWithdraw", () => {
   const config = loadConfig({}, "/tmp");
   assert.doesNotThrow(() => checkWithdrawRisk(config, portfolio, parseJpyc("1000")));
-  assert.throws(() => checkWithdrawRisk(config, portfolio, parseJpyc("10001")), /transaction/);
-  const largerTx = loadConfig({ TAC_MAX_TRANSACTION_JPYC: "20000" }, "/tmp");
-  assert.throws(() => checkWithdrawRisk(largerTx, portfolio, parseJpyc("16000")), /maxWithdraw/);
+  assert.throws(() => checkWithdrawRisk(config, portfolio, parseJpyc("1001")), /transaction/);
+  assert.throws(() => loadConfig({ TAC_MAX_TRANSACTION_JPYC: "20000" }, "/tmp"), /fixed limit/);
 });

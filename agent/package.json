@@ -11,11 +11,13 @@
     "tac:v0": "tsx src/v0/cli.ts",
     "mcp": "node dist/mcp/stdio.js",
     "mcp:dev": "tsx src/mcp/stdio.ts",
-    "test:v0": "node --import tsx --test src/v0/*.test.ts src/cloud/*.test.ts src/mcp/*.test.ts",
+    "wallet:address": "node dist/signers/address-cli.js",
+    "test:v0": "node --import tsx --test src/v0/*.test.ts src/cloud/*.test.ts src/mcp/*.test.ts src/signers/*.test.ts src/execution/*.test.ts",
     "cloud": "node dist/cloud/server.js"
   },
   "dependencies": {
     "@google-cloud/firestore": "^8.7.1",
+    "@google-cloud/kms": "^5.7.0",
     "@inquirer/prompts": "^8.5.2",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "ethers": "^6.17.0",
