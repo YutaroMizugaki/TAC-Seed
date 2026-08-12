@@ -5,10 +5,10 @@ import { createTacSeedReadService } from "../cloud/read-service.js";
 import { createTacSeedMcpServer } from "./server.js";
 
 const config = loadConfig();
-if (!config.walletAddress) throw new Error("TAC_WALLET_ADDRESS is required for the read-only MCP server");
+if (!config.walletAddress || config.monitoredWallets.length === 0) throw new Error("An operational and at least one monitored wallet are required for the read-only MCP server");
 
 const core = new TacSeedCore(config);
-const server = createTacSeedMcpServer(createTacSeedReadService(core, config.walletAddress));
+const server = createTacSeedMcpServer(createTacSeedReadService(core, config.monitoredWallets));
 await server.connect(new StdioServerTransport());
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {

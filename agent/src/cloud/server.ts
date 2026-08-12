@@ -9,7 +9,7 @@ import { createTacSeedReadService } from "./read-service.js";
 import { handleMcpHttpRequest } from "../mcp/server.js";
 
 const config = loadConfig();
-if (!config.walletAddress) throw new Error("TAC_WALLET_ADDRESS is required for the read-only cloud API");
+if (!config.walletAddress || config.monitoredWallets.length === 0) throw new Error("An operational and at least one monitored wallet are required for the read-only cloud API");
 function requiredToken(name: string): string {
   const value = process.env[name];
   if (!value || value.length < 32) throw new Error(`${name} must be at least 32 characters`);
@@ -21,7 +21,7 @@ const schedulerServiceAccount = process.env.TAC_SCHEDULER_SERVICE_ACCOUNT;
 const googleAuth = new OAuth2Client();
 
 const core = new TacSeedCore(config);
-const read = createTacSeedReadService(core, config.walletAddress);
+const read = createTacSeedReadService(core, config.monitoredWallets);
 const port = Number(process.env.PORT ?? "8080");
 const mcpAllowedOrigins = new Set(
   (process.env.TAC_MCP_ALLOWED_ORIGINS ?? "")
@@ -72,7 +72,7 @@ async function handler(request: IncomingMessage, response: ServerResponse): Prom
     if (!await schedulerIdentityMatches(request)) return json(response, 401, { error: "unauthorized" });
     if (!core.stores.snapshots) return json(response, 503, { error: "cloud snapshot store unavailable" });
     await verifyVault(core.provider);
-    const snapshot = await readDashboardStatus(core, config.walletAddress!);
+    const snapshot = await readDashboardStatus(core, config.monitoredWallets);
     await core.stores.snapshots.setCurrent(snapshot);
     console.info(JSON.stringify({ event: "hourly_status", timestamp: snapshot.timestamp, blockNumber: snapshot.blockNumber, risk: snapshot.risk }));
     return json(response, 200, snapshot);

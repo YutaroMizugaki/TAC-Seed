@@ -18,6 +18,19 @@ export type PortfolioStatus = {
   paused: boolean;
   risk: string;
   referenceApr?: { trailingNetAprPercent: number | null; forwardNetAprPercent: number | null } | null;
+  wallets?: WalletStatus[];
+};
+
+export type WalletStatus = {
+  role: "operational" | "legacy" | "treasury";
+  wallet: string;
+  accountingNavJpyc: string;
+  withdrawableNavJpyc: string;
+  liquidJpyc: string;
+  vaultAssetsJpyc: string;
+  vaultSharesJpyc: string;
+  gasEth: string;
+  status: string;
 };
 
 export type Transaction = {

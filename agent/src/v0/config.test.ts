@@ -20,6 +20,19 @@ test("validates cloud store mode and wallet address", () => {
   const config = loadConfig({ TAC_STORE_MODE: "firestore", TAC_WALLET_ADDRESS: "0x0000000000000000000000000000000000000001" }, "/tmp");
   assert.equal(config.storeMode, "firestore");
   assert.equal(config.walletAddress, "0x0000000000000000000000000000000000000001");
+  assert.deepEqual(config.monitoredWallets, [{ role: "operational", address: "0x0000000000000000000000000000000000000001" }]);
+});
+
+test("separates an operational wallet from legacy monitoring", () => {
+  const config = loadConfig({
+    TAC_WALLET_ADDRESS: "0x0000000000000000000000000000000000000001",
+    TAC_MONITORED_WALLETS: "operational=0x0000000000000000000000000000000000000001,legacy=0x0000000000000000000000000000000000000002",
+  }, "/tmp");
+  assert.deepEqual(config.monitoredWallets.map((wallet) => wallet.role), ["operational", "legacy"]);
+  assert.throws(() => loadConfig({
+    TAC_WALLET_ADDRESS: "0x0000000000000000000000000000000000000002",
+    TAC_MONITORED_WALLETS: "operational=0x0000000000000000000000000000000000000001",
+  }, "/tmp"), /must equal/);
 });
 
 test("pins KMS versions and fixed execution limits", () => {

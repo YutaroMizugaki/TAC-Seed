@@ -65,6 +65,17 @@ export type PortfolioSnapshot = {
   autoDepositEnabled: boolean;
   paused: boolean;
   risk: string;
+  wallets?: Array<{
+    role: "operational" | "legacy" | "treasury";
+    wallet: string;
+    accountingNavJpyc: string;
+    withdrawableNavJpyc: string;
+    liquidJpyc: string;
+    vaultAssetsJpyc: string;
+    vaultSharesJpyc: string;
+    gasEth: string;
+    status: string;
+  }>;
 };
 
 export class FirestoreSnapshotStore {

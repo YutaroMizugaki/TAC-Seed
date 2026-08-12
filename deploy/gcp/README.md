@@ -20,6 +20,7 @@ Use a dedicated GCP project for TAC Seed. The Firestore Admin SDK uses IAM rathe
 export GCP_PROJECT_ID=your-project-id
 export GCP_BILLING_ACCOUNT=000000-000000-000000
 export TAC_WALLET_ADDRESS=0x...
+export TAC_MONITORED_WALLETS="operational=0x...,legacy=0x..."
 export TAC_READ_API_TOKEN=$(openssl rand -hex 32)
 ```
 
@@ -62,7 +63,7 @@ gcloud run deploy tac-seed-api \
   --cpu=1 --memory=512Mi --concurrency=10 \
   --min=0 --max=1 --timeout=60 \
   --no-cpu-boost \
-  --set-env-vars="TAC_STORE_MODE=firestore,TAC_AUTO_DEPOSIT_ENABLED=false,TAC_CHAIN_ID=1,TAC_WALLET_ADDRESS=$TAC_WALLET_ADDRESS,GOOGLE_CLOUD_PROJECT=$GCP_PROJECT_ID,TAC_SCHEDULER_SERVICE_ACCOUNT=tac-seed-scheduler@$GCP_PROJECT_ID.iam.gserviceaccount.com" \
+  --set-env-vars="TAC_STORE_MODE=firestore,TAC_AUTO_DEPOSIT_ENABLED=false,TAC_CHAIN_ID=1,TAC_WALLET_ADDRESS=$TAC_WALLET_ADDRESS,TAC_MONITORED_WALLETS=$TAC_MONITORED_WALLETS,GOOGLE_CLOUD_PROJECT=$GCP_PROJECT_ID,TAC_SCHEDULER_SERVICE_ACCOUNT=tac-seed-scheduler@$GCP_PROJECT_ID.iam.gserviceaccount.com" \
   --set-secrets="TAC_READ_API_TOKEN=tac-seed-read-api-token:latest"
 ```
 
@@ -159,7 +160,7 @@ gcloud run deploy tac-seed-executor \
 
 Run `npm run build && npm run wallet:address` under an identity with `cloudkms.cryptoKeyVersions.viewPublicKey`. The printed address must exactly equal `TAC_WALLET_ADDRESS`; mismatch is a hard stop. `EXECUTION_MODE=dry-run` builds, validates, and simulates only. Signing and broadcasting are forbidden in this mode.
 
-The HSM key created on 2026-08-12 derives `0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9`. The existing monitored wallet remains `0x1F82741e540C41750d66C4E46d3675ada040F446`, so executor deployment and any `TAC_WALLET_ADDRESS` change remain blocked pending a separate migration decision. A dummy EIP-1559 signing test recovered the HSM address successfully and was not broadcast.
+The HSM key created on 2026-08-12 derives `0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9`. It is the operational candidate and must be the `operational` entry in `TAC_MONITORED_WALLETS`. The existing wallet `0x1F82741e540C41750d66C4E46d3675ada040F446` remains a `legacy` monitor-only entry. Both addresses had zero ETH, JPYC, and Vault position at the migration check, so no asset transfer was required. A dummy EIP-1559 signing test recovered the HSM address successfully and was not broadcast. Executor deployment and funding remain separate gates.
 
 Rollback: set `EXECUTION_MODE=disabled`, remove any executor trigger, and route no traffic to the executor. Do not destroy the key version during incident response; preserve it for address recovery and audit. The read-only API, MCP, dashboard, monitoring, and accounting continue independently.
 

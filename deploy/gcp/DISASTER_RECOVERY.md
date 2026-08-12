@@ -11,7 +11,8 @@ Store this document without credentials. Record only public resource identifiers
 - Pinned key version: `1`
 - HSM signer address: `0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9`
 - Existing monitored wallet: `0x1F82741e540C41750d66C4E46d3675ada040F446`
-- Address migration status: **not approved**; keep execution disabled while these addresses differ
+- Wallet roles: HSM address is the operational candidate; existing wallet is legacy monitor-only
+- Execution status: **disabled**; funding and Mainnet execution require separate approvals
 - Executor service account: `tac-seed-executor@tac-seed.iam.gserviceaccount.com`
 - Read-only API service account: `tac-seed-runtime@tac-seed.iam.gserviceaccount.com` (must not have KMS sign)
 - Ethereum chain ID: `1`
@@ -39,4 +40,5 @@ The HSM private key is non-exportable. Recovery means restoring IAM and service 
 - A dummy EIP-1559 Mainnet transaction was signed without broadcasting it.
 - The recovered signer address exactly matched the HSM public-key address above.
 - No JPYC approval, deposit, withdrawal, transfer, or transaction broadcast was performed.
-- The HSM address differs from the existing monitored wallet. Do not deploy an executor or change `TAC_WALLET_ADDRESS` until a separate address-migration decision is approved.
+- Both the HSM and legacy wallet had zero ETH, zero liquid JPYC, and zero Vault position when checked on Ethereum Mainnet.
+- No asset migration was required. Keep the legacy address in monitoring and never select it for automatic execution.
