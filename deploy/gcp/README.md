@@ -68,6 +68,8 @@ gcloud run deploy tac-seed-api \
 
 Public access is required for the Vercel server. Every data route still requires the 256-bit read token. Only `/healthz` is unauthenticated. The API has no transaction endpoints.
 
+The same service also exposes a read-only MCP Streamable HTTP endpoint at `POST /mcp`. It uses the same Bearer token and contains only portfolio, transaction-ledger, and system-status reads. If a browser-based MCP client sends an Origin header, add its exact origin with `TAC_MCP_ALLOWED_ORIGINS`; unexpected origins are denied. Do not add transaction or signer capabilities to MCP.
+
 After the first deployment:
 
 ```bash

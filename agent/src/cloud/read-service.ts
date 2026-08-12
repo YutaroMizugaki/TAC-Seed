@@ -1,0 +1,39 @@
+import { readReferenceApr } from "../v0/market-data.js";
+import type { TacSeedCore } from "../v0/core.js";
+import { verifyVault } from "../v0/verification.js";
+import { readDashboardStatus } from "./status-service.js";
+
+export type TacSeedReadService = ReturnType<typeof createTacSeedReadService>;
+
+export function createTacSeedReadService(core: TacSeedCore, wallet: string) {
+  return {
+    async portfolio() {
+      const cached = await core.stores.snapshots?.getCurrent();
+      const status = cached ?? await readDashboardStatus(core, wallet);
+      const ageMs = Date.now() - Date.parse(status.timestamp);
+      const safeStatus = ageMs > 2.5 * 60 * 60 * 1_000 ? { ...status, risk: "STALE" } : status;
+      const referenceApr = await readReferenceApr().catch(() => null);
+      return { ...safeStatus, referenceApr };
+    },
+
+    async transactions(limit = 50) {
+      const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
+      return { transactions: await core.ledger.read(safeLimit) };
+    },
+
+    async system() {
+      const [vault, pause] = await Promise.all([verifyVault(core.provider), core.pauseStore.read()]);
+      return {
+        mode: "read-only" as const,
+        wallet,
+        autoDepositEnabled: false,
+        pause,
+        limits: {
+          maxPositionJpyc: core.config.maxPosition.toString(),
+          maxTransactionJpyc: core.config.maxTransaction.toString(),
+        },
+        vault,
+      };
+    },
+  };
+}

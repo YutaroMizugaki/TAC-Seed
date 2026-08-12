@@ -3,9 +3,10 @@ import { timingSafeEqual } from "node:crypto";
 import { OAuth2Client } from "google-auth-library";
 import { loadConfig } from "../v0/config.js";
 import { TacSeedCore } from "../v0/core.js";
-import { readReferenceApr } from "../v0/market-data.js";
 import { verifyVault } from "../v0/verification.js";
 import { readDashboardStatus } from "./status-service.js";
+import { createTacSeedReadService } from "./read-service.js";
+import { handleMcpHttpRequest } from "../mcp/server.js";
 
 const config = loadConfig();
 if (!config.walletAddress) throw new Error("TAC_WALLET_ADDRESS is required for the read-only cloud API");
@@ -20,7 +21,14 @@ const schedulerServiceAccount = process.env.TAC_SCHEDULER_SERVICE_ACCOUNT;
 const googleAuth = new OAuth2Client();
 
 const core = new TacSeedCore(config);
+const read = createTacSeedReadService(core, config.walletAddress);
 const port = Number(process.env.PORT ?? "8080");
+const mcpAllowedOrigins = new Set(
+  (process.env.TAC_MCP_ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean),
+);
 
 function tokenMatches(request: IncomingMessage, expected: string): boolean {
   const supplied = request.headers.authorization?.replace(/^Bearer\s+/i, "") ?? "";
@@ -71,31 +79,22 @@ async function handler(request: IncomingMessage, response: ServerResponse): Prom
   }
 
   if (!tokenMatches(request, readToken)) return json(response, 401, { error: "unauthorized" });
+  if (url.pathname === "/mcp") {
+    await handleMcpHttpRequest(request, response, read, mcpAllowedOrigins);
+    return;
+  }
   if (request.method !== "GET") return json(response, 405, { error: "read-only API" });
 
   if (url.pathname === "/api/v1/portfolio") {
-    const cached = await core.stores.snapshots?.getCurrent();
-    const status = cached ?? await readDashboardStatus(core, config.walletAddress!);
-    const ageMs = Date.now() - Date.parse(status.timestamp);
-    const safeStatus = ageMs > 2.5 * 60 * 60 * 1_000 ? { ...status, risk: "STALE" } : status;
-    const referenceApr = await readReferenceApr().catch(() => null);
-    return json(response, 200, { ...safeStatus, referenceApr });
+    return json(response, 200, await read.portfolio());
   }
   if (url.pathname === "/api/v1/transactions") {
     const requested = Number.parseInt(url.searchParams.get("limit") ?? "50", 10);
     const limit = Number.isFinite(requested) ? Math.min(Math.max(requested, 1), 100) : 50;
-    return json(response, 200, { transactions: await core.ledger.read(limit) });
+    return json(response, 200, await read.transactions(limit));
   }
   if (url.pathname === "/api/v1/system") {
-    const [vault, pause] = await Promise.all([verifyVault(core.provider), core.pauseStore.read()]);
-    return json(response, 200, {
-      mode: "read-only",
-      wallet: config.walletAddress,
-      autoDepositEnabled: false,
-      pause,
-      limits: { maxPositionJpyc: config.maxPosition.toString(), maxTransactionJpyc: config.maxTransaction.toString() },
-      vault,
-    });
+    return json(response, 200, await read.system());
   }
   return json(response, 404, { error: "not found" });
 }
