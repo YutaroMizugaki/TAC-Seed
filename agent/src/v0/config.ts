@@ -1,5 +1,5 @@
 import path from "node:path";
-import { getAddress, parseEther } from "ethers";
+import { getAddress, parseEther, parseUnits } from "ethers";
 import { JPYC_ADDRESS, VAULT_ADDRESS, STRATEGY_ADDRESS, TAC_CHAIN_ID } from "./constants.js";
 import { parseJpyc } from "./amounts.js";
 
@@ -18,6 +18,15 @@ export type TacConfig = {
   firestoreLedgerCollection: string;
   firestorePauseDocument: string;
   walletAddress?: string;
+  executionMode: "disabled" | "dry-run" | "execute";
+  signerBackend: "local" | "google-kms";
+  kmsKeyVersion?: string;
+  maxDailyDeposit: bigint;
+  maxDailyWithdraw: bigint;
+  maxGasLimit: bigint;
+  maxGasPriceWei: bigint;
+  firestoreAuditCollection: string;
+  executionAuditPath: string;
 };
 
 function assertFixedAddress(env: NodeJS.ProcessEnv, name: string, expected: string): void {
@@ -34,12 +43,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
   assertFixedAddress(env, "TAC_STRATEGY_ADDRESS", STRATEGY_ADDRESS);
   const storeMode = env.TAC_STORE_MODE ?? "file";
   if (storeMode !== "file" && storeMode !== "firestore") throw new Error("TAC_STORE_MODE must be file or firestore");
+  const executionMode = env.EXECUTION_MODE ?? "disabled";
+  if (executionMode !== "disabled" && executionMode !== "dry-run" && executionMode !== "execute") throw new Error("EXECUTION_MODE must be disabled, dry-run, or execute");
+  const signerBackend = env.TAC_SIGNER_BACKEND ?? "local";
+  if (signerBackend !== "local" && signerBackend !== "google-kms") throw new Error("TAC_SIGNER_BACKEND must be local or google-kms");
+  if (signerBackend === "google-kms" && !/\/cryptoKeyVersions\/\d+$/.test(env.TAC_KMS_KEY_VERSION ?? "")) throw new Error("TAC_KMS_KEY_VERSION must pin a numeric key version");
+  const maxTransaction = parseJpyc(env.TAC_MAX_TRANSACTION_JPYC ?? "1000");
+  const fixedExecutionLimit = parseJpyc("1000");
+  if (maxTransaction > fixedExecutionLimit) throw new Error("TAC_MAX_TRANSACTION_JPYC cannot exceed the V0 fixed limit of 1000");
+  const maxDailyDeposit = parseJpyc(env.TAC_MAX_DAILY_DEPOSIT_JPYC ?? "1000");
+  const maxDailyWithdraw = parseJpyc(env.TAC_MAX_DAILY_WITHDRAW_JPYC ?? "1000");
+  if (maxDailyDeposit > fixedExecutionLimit || maxDailyWithdraw > fixedExecutionLimit) throw new Error("Daily JPYC limits cannot exceed the V0 fixed limit of 1000");
   return {
     rpcUrl: env.TAC_RPC_URL ?? "https://ethereum-rpc.publicnode.com",
     chainId,
     autoDepositEnabled: env.TAC_AUTO_DEPOSIT_ENABLED === "true",
     maxPosition: parseJpyc(env.TAC_MAX_POSITION_JPYC ?? "30000"),
-    maxTransaction: parseJpyc(env.TAC_MAX_TRANSACTION_JPYC ?? "10000"),
+    maxTransaction,
     minGasWei: parseEther(env.TAC_MIN_GAS_ETH ?? "0.002"),
     keystorePath: path.resolve(cwd, env.TAC_KEYSTORE_PATH ?? "./secrets/tac-seed-wallet.json"),
     ledgerPath: path.resolve(cwd, env.TAC_LEDGER_PATH ?? "./data/tac-seed-ledger.jsonl"),
@@ -49,5 +69,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
     firestoreLedgerCollection: env.TAC_FIRESTORE_LEDGER_COLLECTION ?? "tac_seed_ledger",
     firestorePauseDocument: env.TAC_FIRESTORE_PAUSE_DOCUMENT ?? "tac_seed_state/pause",
     walletAddress: env.TAC_WALLET_ADDRESS ? getAddress(env.TAC_WALLET_ADDRESS) : undefined,
+    executionMode,
+    signerBackend,
+    kmsKeyVersion: env.TAC_KMS_KEY_VERSION,
+    maxDailyDeposit,
+    maxDailyWithdraw,
+    maxGasLimit: BigInt(env.TAC_MAX_GAS_LIMIT ?? "500000"),
+    maxGasPriceWei: parseUnits(env.TAC_MAX_GAS_PRICE_GWEI ?? "100", "gwei"),
+    firestoreAuditCollection: env.TAC_FIRESTORE_AUDIT_COLLECTION ?? "tac_seed_execution_audit",
+    executionAuditPath: path.resolve(cwd, env.TAC_EXECUTION_AUDIT_PATH ?? "./data/tac-seed-execution-audit.jsonl"),
   };
 }

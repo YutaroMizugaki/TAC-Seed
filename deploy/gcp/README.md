@@ -1,6 +1,6 @@
-# TAC Seed read-only Cloud Run deployment
+# TAC Seed Google Cloud deployment
 
-This deployment intentionally contains no wallet signer, keystore, password, private key, KMS signing permission, deposit endpoint, or withdrawal endpoint. Transactions remain local on the dedicated Mac wallet.
+The existing `tac-seed-api` deployment remains read-only and intentionally has no wallet signer, keystore, password, private key, KMS signing permission, deposit endpoint, or withdrawal endpoint. HSM execution must use a separate `tac-seed-executor` service account and service. Never grant the API, MCP, Vercel, or Scheduler service account KMS signing permission.
 
 ## Fixed-cost design
 
@@ -114,3 +114,53 @@ Also:
 ## First-money gate
 
 Cloud deployment is read-only. Before any 1,000 JPYC transaction, verify the dashboard for at least 24 hours, run `verify-vault` locally, perform deposit locally, confirm shares, withdraw locally to the same wallet, and compare the chain state with the dashboard. No cloud component is authorized to sign.
+
+## V0.1 HSM deployment preparation
+
+This section prepares a separate execution identity. It does not send JPYC, approve, deposit, withdraw, or broadcast a Mainnet transaction. Creating an HSM key version starts the non-zero monthly KMS charge.
+
+```bash
+export KMS_LOCATION=us-central1
+export KMS_KEY_RING=tac-seed
+export KMS_KEY=ethereum-signer
+export KMS_VERSION=1                 # pin this; never use latest
+export EXECUTOR_SA="tac-seed-executor@$GCP_PROJECT_ID.iam.gserviceaccount.com"
+
+gcloud services enable cloudkms.googleapis.com
+gcloud kms keyrings create "$KMS_KEY_RING" --location="$KMS_LOCATION"
+gcloud kms keys create "$KMS_KEY" \
+  --location="$KMS_LOCATION" --keyring="$KMS_KEY_RING" \
+  --purpose=asymmetric-signing --default-algorithm=ec-sign-secp256k1-sha256 \
+  --protection-level=hsm
+
+gcloud iam service-accounts create tac-seed-executor --display-name='TAC Seed HSM executor'
+gcloud kms keys add-iam-policy-binding "$KMS_KEY" \
+  --location="$KMS_LOCATION" --keyring="$KMS_KEY_RING" \
+  --member="serviceAccount:$EXECUTOR_SA" --role=roles/cloudkms.signerVerifier
+gcloud projects add-iam-policy-binding "$GCP_PROJECT_ID" \
+  --member="serviceAccount:$EXECUTOR_SA" --role=roles/datastore.user
+```
+
+Confirm that `tac-seed-runtime` (API/MCP) is absent from the KMS key policy. The executor must use the full version resource:
+
+```text
+projects/<project>/locations/us-central1/keyRings/tac-seed/cryptoKeys/ethereum-signer/cryptoKeyVersions/1
+```
+
+Build the image as usual, then first deploy the executor with `EXECUTION_MODE=dry-run`. Do not add `TAC_READ_API_TOKEN`; do not make the executor public; do not point the existing monitoring Scheduler job at it.
+
+```bash
+gcloud run deploy tac-seed-executor \
+  --image="$IMAGE" --region=us-central1 --no-allow-unauthenticated \
+  --service-account="$EXECUTOR_SA" --execution-environment=gen2 \
+  --cpu=1 --memory=512Mi --concurrency=1 --min=0 --max=1 --timeout=60 --no-cpu-boost \
+  --set-env-vars="EXECUTION_MODE=dry-run,TAC_SIGNER_BACKEND=google-kms,TAC_KMS_KEY_VERSION=projects/$GCP_PROJECT_ID/locations/$KMS_LOCATION/keyRings/$KMS_KEY_RING/cryptoKeys/$KMS_KEY/cryptoKeyVersions/$KMS_VERSION,TAC_STORE_MODE=firestore,TAC_CHAIN_ID=1,TAC_WALLET_ADDRESS=$TAC_WALLET_ADDRESS,TAC_AUTO_DEPOSIT_ENABLED=false,TAC_MAX_TRANSACTION_JPYC=1000,TAC_MAX_DAILY_DEPOSIT_JPYC=1000,TAC_MAX_DAILY_WITHDRAW_JPYC=1000,GOOGLE_CLOUD_PROJECT=$GCP_PROJECT_ID"
+```
+
+Run `npm run build && npm run wallet:address` under an identity with `cloudkms.cryptoKeyVersions.viewPublicKey`. The printed address must exactly equal `TAC_WALLET_ADDRESS`; mismatch is a hard stop. `EXECUTION_MODE=dry-run` builds, validates, and simulates only. Signing and broadcasting are forbidden in this mode.
+
+The HSM key created on 2026-08-12 derives `0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9`. The existing monitored wallet remains `0x1F82741e540C41750d66C4E46d3675ada040F446`, so executor deployment and any `TAC_WALLET_ADDRESS` change remain blocked pending a separate migration decision. A dummy EIP-1559 signing test recovered the HSM address successfully and was not broadcast.
+
+Rollback: set `EXECUTION_MODE=disabled`, remove any executor trigger, and route no traffic to the executor. Do not destroy the key version during incident response; preserve it for address recovery and audit. The read-only API, MCP, dashboard, monitoring, and accounting continue independently.
+
+See [`DISASTER_RECOVERY.md`](DISASTER_RECOVERY.md) for recovery data and checks.
