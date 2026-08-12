@@ -6,10 +6,13 @@ import type { DefiOpportunityService } from "./defi-opportunities.js";
 export function createBaseTreasuryReadService(service: BaseTreasuryService, stores: Stores, opportunities?: DefiOpportunityService): TacSeedReadService {
   return {
     async portfolio() {
-      const cached = await stores.snapshots?.getBaseCurrent();
-      if (!cached) return service.read();
-      const ageMs = Date.now() - Date.parse(cached.timestamp);
-      return ageMs > 2.5 * 60 * 60 * 1_000 ? { ...cached, risk: "STALE" } : cached;
+      try {
+        return await service.read();
+      } catch (error) {
+        const cached = await stores.snapshots?.getBaseCurrent();
+        if (!cached) throw error;
+        return { ...cached, risk: "STALE" };
+      }
     },
     async transactions(limit = 50) {
       const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);

@@ -1,9 +1,10 @@
 import "server-only";
 
 import type { BasePortfolioStatus, DefiOpportunities, Transaction } from "./api";
+import { configuredWalletAddress } from "./wallet";
 
 const BASE_RPC_URL = process.env.TAC_BASE_RPC_URL ?? "https://mainnet.base.org";
-const WALLET = process.env.TAC_BASE_WALLET_ADDRESS ?? "0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9";
+const WALLET = configuredWalletAddress();
 const USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 const WEI = 10n ** 18n;
 const USDC_SCALE = 10n ** 6n;
