@@ -1,9 +1,19 @@
 import { api, type BasePortfolioStatus, type DefiOpportunities } from "../lib/api";
 import { compactAddress, formatCurrency, formatPercentFromBps } from "../lib/format";
+import { DataUnavailable } from "./unavailable";
 
 export const dynamic = "force-dynamic";
 
 export default async function Overview() {
+  try {
+    return await OverviewContent();
+  } catch (error) {
+    console.error("Treasury overview unavailable", error);
+    return <DataUnavailable />;
+  }
+}
+
+async function OverviewContent() {
   const [data, defi] = await Promise.all([
     api<BasePortfolioStatus>("/api/v1/portfolio", 0),
     api<DefiOpportunities>("/api/v1/opportunities", 300),
