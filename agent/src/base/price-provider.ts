@@ -12,9 +12,9 @@ export interface JpyPriceProvider {
 }
 
 export function parseJpyMicros(value: string): bigint {
-  if (!/^\d+(\.\d{1,6})?$/.test(value)) throw new Error(`Invalid JPY price: ${value}`);
+  if (!/^\d+(\.\d+)?$/.test(value)) throw new Error(`Invalid JPY price: ${value}`);
   const [whole, fraction = ""] = value.split(".");
-  return BigInt(whole) * PRICE_SCALE + BigInt(fraction.padEnd(6, "0"));
+  return BigInt(whole) * PRICE_SCALE + BigInt(fraction.slice(0, 6).padEnd(6, "0"));
 }
 
 async function coinbaseRate(asset: "ETH" | "USDC", fetcher: typeof fetch): Promise<string> {

@@ -4,7 +4,8 @@ import { CoinbaseJpyPriceProvider, parseJpyMicros } from "./price-provider.js";
 
 test("parses JPY prices without floating point loss", () => {
   assert.equal(parseJpyMicros("152.345678"), 152_345_678n);
-  assert.throws(() => parseJpyMicros("1.1234567"), /Invalid/);
+  assert.equal(parseJpyMicros("301051.290977020579198957"), 301_051_290_977n);
+  assert.throws(() => parseJpyMicros("1.2.3"), /Invalid/);
 });
 
 test("uses configured prices without network access", async () => {
