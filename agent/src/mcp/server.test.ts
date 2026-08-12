@@ -7,13 +7,16 @@ import { createTacSeedMcpServer, originAllowed } from "./server.js";
 
 function stubReadService(): TacSeedReadService {
   return {
-    portfolio: async () => ({ risk: "NORMAL", accountingNavJpyc: "1000" }) as never,
+    portfolio: async () => ({
+      risk: "NORMAL",
+      assets: { usdc: { valueJpy: "0.000000", targetBps: "7000" }, eth: { valueJpy: "0.000000" } },
+    }) as never,
     transactions: async (limit = 50) => ({ transactions: [{ type: "YIELD", limit }] }) as never,
     system: async () => ({ mode: "read-only", autoDepositEnabled: false }) as never,
   };
 }
 
-test("MCP exposes only the three read-only TAC Seed tools", async () => {
+test("MCP exposes four read-only TAC Seed tools", async () => {
   const server = createTacSeedMcpServer(stubReadService());
   const client = new Client({ name: "tac-seed-test", version: "1.0.0" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -23,6 +26,7 @@ test("MCP exposes only the three read-only TAC Seed tools", async () => {
   try {
     const tools = await client.listTools();
     assert.deepEqual(tools.tools.map((tool) => tool.name).sort(), [
+      "calculate_deposit_allocation",
       "get_portfolio",
       "get_system_status",
       "list_transactions",
@@ -37,6 +41,13 @@ test("MCP exposes only the three read-only TAC Seed tools", async () => {
     assert.equal(transactionText.type, "text");
     if (transactionText.type !== "text" || !transactionText.text) throw new Error("Expected MCP text content");
     assert.equal(JSON.parse(transactionText.text).transactions[0].limit, 7);
+    const allocation = await client.callTool({ name: "calculate_deposit_allocation", arguments: { depositAmountJpy: 5_000 } });
+    const allocationText = (allocation as { content: Array<{ type: string; text?: string }> }).content[0];
+    if (allocationText.type !== "text" || !allocationText.text) throw new Error("Expected MCP text content");
+    const plan = JSON.parse(allocationText.text);
+    assert.equal(plan.recommended.usdcJpy, "3500.000000");
+    assert.equal(plan.recommended.ethJpy, "1500.000000");
+    assert.equal(plan.noSell, true);
   } finally {
     await client.close();
     await server.close();
