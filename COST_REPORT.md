@@ -13,12 +13,12 @@ Pricing snapshot checked 2026-08-12. Free quotas are generally aggregated by bil
 | Artifact Registry | one compressed Node image, keep newest 2 and total under 0.5 GiB | 0.5 GiB-month per billing account | stale images push total above 0.5 GiB; scanning if enabled | ¥0 |
 | Ethereum RPC | hourly reads and occasional dashboard fallback via PublicNode | public endpoint advertised as free; no contractual quota assumed | provider policy/reliability change; use `TAC_RPC_URL` to replace | ¥0 |
 | Vercel Hobby | 3 dynamic read-only pages with cached upstream fetches, personal use | free Hobby limits; 1M function invocations, 4 CPU-hours, 360 GB-hours and other included usage | non-personal/commercial use or limits exceeded; Hobby is normally paused rather than billed | ¥0 |
-| Cloud KMS / HSM | 1 pinned secp256k1 HSM key version plus low-volume signing | no zero-cost assumption | additional active key versions and signing operations | about US$2.50 (roughly ¥300–400) |
+| Cloud KMS / HSM | 1 pinned secp256k1 HSM key version plus low-volume signing | no zero-cost assumption | additional active key versions and signing operations | about US$3.00 (Google Cloud console displayed ¥491.235/month on 2026-08-12) |
 
 ## Expected fixed infrastructure cost
 
 ```text
-Approximately ¥300–400 / month after the HSM key version is created
+Approximately ¥500 / month after the HSM key version is created
 ```
 
 Ethereum transaction Gas is excluded. Domain purchase is excluded; use the Vercel-provided domain to keep fixed cost zero.
