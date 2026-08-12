@@ -4,6 +4,10 @@ export function isHexAddress(value: string): boolean {
   return /^0x[0-9a-fA-F]{40}$/.test(value);
 }
 
+export function sameAddress(left: string, right: string): boolean {
+  return isHexAddress(left) && isHexAddress(right) && left.toLowerCase() === right.toLowerCase();
+}
+
 export function configuredWalletAddress(): string {
   const value = process.env.TAC_BASE_WALLET_ADDRESS ?? DEFAULT_BASE_WALLET;
   if (!isHexAddress(value)) throw new Error("TAC_BASE_WALLET_ADDRESS must be a 20-byte hex address");

@@ -1,17 +1,44 @@
+import { getAddress } from "ethers";
 import type { TacSeedReadService } from "../cloud/read-service.js";
 import type { Stores } from "../v0/store-factory.js";
-import type { BaseTreasuryService } from "./treasury-service.js";
 import type { DefiOpportunityService } from "./defi-opportunities.js";
+import {
+  mergeLiveBalancesWithCachedMarket,
+  snapshotWithoutMarket,
+  type BaseTreasuryService,
+  type BaseTreasurySnapshot,
+} from "./treasury-service.js";
+
+export function cacheMatchesWallet(cached: { wallet?: string } | null | undefined, configured: string): cached is BaseTreasurySnapshot {
+  if (!cached?.wallet) return false;
+  try {
+    return getAddress(cached.wallet) === getAddress(configured);
+  } catch {
+    return false;
+  }
+}
 
 export function createBaseTreasuryReadService(service: BaseTreasuryService, stores: Stores, opportunities?: DefiOpportunityService): TacSeedReadService {
   return {
     async portfolio() {
+      const cached = await stores.snapshots?.getBaseCurrent();
+      const usableCache = cacheMatchesWallet(cached, service.config.walletAddress) ? cached : undefined;
       try {
-        return await service.read();
+        const onchain = await service.readOnchain();
+        try {
+          return await service.readWithMarket(onchain);
+        } catch {
+          try {
+            return usableCache
+              ? mergeLiveBalancesWithCachedMarket(service.config, onchain, usableCache)
+              : snapshotWithoutMarket(service.config, onchain);
+          } catch {
+            return snapshotWithoutMarket(service.config, onchain);
+          }
+        }
       } catch (error) {
-        const cached = await stores.snapshots?.getBaseCurrent();
-        if (!cached) throw error;
-        return { ...cached, risk: "STALE" };
+        if (!usableCache) throw error;
+        return { ...usableCache, wallet: service.config.walletAddress, risk: "STALE" };
       }
     },
     async transactions(limit = 50) {
