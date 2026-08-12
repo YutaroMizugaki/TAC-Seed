@@ -1,17 +1,24 @@
 import { api } from "../../lib/api";
-import { compactAddress, formatJpyc } from "../../lib/format";
+import { compactAddress, formatPercentFromBps } from "../../lib/format";
 
 export const dynamic = "force-dynamic";
 
-type SystemStatus = { mode:string; wallet?:string; wallets:Array<{role:string;address:string}>; autoDepositEnabled:boolean; pause:{paused:boolean;updatedAt:string;reason?:string}; limits:{maxPositionJpyc:string;maxTransactionJpyc:string}; vault:{chainId:string;VAULT_ADDRESS:string;STRATEGY_ADDRESS:string;implementation:string;apiVersion:string;vaultShutdown:boolean;strategyShutdown:boolean} };
+type SystemStatus = {
+  mode: string; phase: string; chain: string; chainId: number; wallet: string;
+  signerPresent: boolean; autoExecutionEnabled: boolean;
+  assets: { usdc: string; eth: string };
+  targets: { usdcBps: string; ethBps: string; toleranceBps: string };
+  defi: { enabled: boolean; activationThresholdJpy: number };
+  btc: { enabled: boolean; activationThresholdJpy: number };
+};
 
 export default async function System() {
   const data = await api<SystemStatus>("/api/v1/system", 0);
-  return <><span className="eyebrow">Runtime</span><h2>System</h2><p className="subtle">Cloud側にSigner、keystore、wallet passwordはありません。</p><section className="grid">
-    <article className="card wide"><label>Execution</label><div className="row"><span>Mode</span><strong>{data.mode.toUpperCase()}</strong></div><div className="row"><span>Chain ID</span><strong>{data.vault.chainId}</strong></div><div className="row"><span>Operational candidate</span><strong className="mono">{data.wallet ? compactAddress(data.wallet) : "未設定"}</strong></div><div className="row"><span>Auto Deposit</span><strong>OFF</strong></div></article>
-    <article className="card wide"><label>Monitored wallets</label>{data.wallets.map((wallet) => <div className="row" key={wallet.address}><span>{wallet.role.toUpperCase()}</span><strong className="mono">{compactAddress(wallet.address)}</strong></div>)}</article>
-    <article className="card wide"><label>Limits</label><div className="row"><span>Maximum position</span><strong>{formatJpyc(data.limits.maxPositionJpyc,0)} JPYC</strong></div><div className="row"><span>Maximum transaction</span><strong>{formatJpyc(data.limits.maxTransactionJpyc,0)} JPYC</strong></div><div className="row"><span>Pause</span><strong>{data.pause.paused ? "PAUSED" : "READY"}</strong></div></article>
-    <article className="card wide"><label>Verified Vault</label><div className="row"><span>Version</span><strong>{data.vault.apiVersion}</strong></div><div className="row"><span>Vault</span><strong className="mono">{compactAddress(data.vault.VAULT_ADDRESS)}</strong></div><div className="row"><span>Implementation</span><strong className="mono">{compactAddress(data.vault.implementation)}</strong></div></article>
-    <article className="card wide"><label>Strategy</label><div className="row"><span>Address</span><strong className="mono">{compactAddress(data.vault.STRATEGY_ADDRESS)}</strong></div><div className="row"><span>Vault shutdown</span><strong>{String(data.vault.vaultShutdown)}</strong></div><div className="row"><span>Strategy shutdown</span><strong>{String(data.vault.strategyShutdown)}</strong></div></article>
+  return <><span className="eyebrow">Runtime</span><h2>System</h2><p className="subtle">Cloud側は残高監視専用です。秘密鍵、Signer、自動送金機能はありません。</p><section className="grid">
+    <article className="card wide"><label>Treasury</label><div className="row"><span>Phase</span><strong>{data.phase}</strong></div><div className="row"><span>Network</span><strong>{data.chain} ({data.chainId})</strong></div><div className="row"><span>Wallet</span><strong className="mono">{compactAddress(data.wallet)}</strong></div><div className="row"><span>Mode</span><strong>{data.mode.toUpperCase()}</strong></div></article>
+    <article className="card wide"><label>Security Boundary</label><div className="row"><span>Cloud signer</span><strong>{data.signerPresent ? "PRESENT" : "NONE"}</strong></div><div className="row"><span>Auto execution</span><strong>{data.autoExecutionEnabled ? "ON" : "OFF"}</strong></div><div className="row"><span>Human approval</span><strong>REQUIRED</strong></div></article>
+    <article className="card wide"><label>Assets</label><div className="row"><span>Canonical USDC</span><strong className="mono">{compactAddress(data.assets.usdc)}</strong></div><div className="row"><span>Gas</span><strong>Native ETH</strong></div></article>
+    <article className="card wide"><label>Allocation Policy</label><div className="row"><span>USDC</span><strong>{formatPercentFromBps(data.targets.usdcBps)}</strong></div><div className="row"><span>ETH</span><strong>{formatPercentFromBps(data.targets.ethBps)}</strong></div><div className="row"><span>Tolerance</span><strong>±{formatPercentFromBps(data.targets.toleranceBps)}</strong></div></article>
+    <article className="card wide"><label>Future Gates</label><div className="row"><span>DeFi</span><strong>{data.defi.enabled ? "ON" : `OFF until ¥${data.defi.activationThresholdJpy.toLocaleString("ja-JP")}`}</strong></div><div className="row"><span>BTC</span><strong>{data.btc.enabled ? "ON" : `OFF until ¥${data.btc.activationThresholdJpy.toLocaleString("ja-JP")}`}</strong></div></article>
   </section></>;
 }

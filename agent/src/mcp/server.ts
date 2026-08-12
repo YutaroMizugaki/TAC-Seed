@@ -24,7 +24,7 @@ export function createTacSeedMcpServer(read: TacSeedReadService): McpServer {
   server.registerResource(
     "current-portfolio",
     "tac-seed://portfolio/current",
-    { title: "TAC Seed current portfolio", description: "Current JPYC NAV, allocation, yield, gas, and risk status.", mimeType: JSON_MIME },
+    { title: "TAC Seed current portfolio", description: "Current treasury NAV, allocation, gas costs, and risk status.", mimeType: JSON_MIME },
     async (uri) => jsonResource(uri.href, await read.portfolio()),
   );
   server.registerResource(
@@ -44,7 +44,7 @@ export function createTacSeedMcpServer(read: TacSeedReadService): McpServer {
     "get_portfolio",
     {
       title: "Get TAC Seed portfolio",
-      description: "Read current JPYC portfolio, yield, allocation, and risk status. This tool never signs or submits transactions.",
+      description: "Read the current treasury portfolio, costs, allocation, and risk status. This tool never signs or submits transactions.",
       inputSchema: {},
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },

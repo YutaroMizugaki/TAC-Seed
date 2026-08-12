@@ -21,6 +21,37 @@ export type PortfolioStatus = {
   wallets?: WalletStatus[];
 };
 
+export type BasePortfolioStatus = {
+  phase: string;
+  chain: string;
+  chainId: number;
+  timestamp: string;
+  blockNumber: number;
+  wallet: string;
+  readOnly: boolean;
+  totalValueJpy: string;
+  assets: {
+    usdc: { address: string; balance: string; valueJpy: string; allocationBps: string; targetBps: string };
+    eth: { balance: string; valueJpy: string; allocationBps: string; targetBps: string; gasReserve: boolean };
+  };
+  costs: { recordedTransactions: number; totalGasEth: string; totalGasJpy: string; averageGasJpy: string; costRatioBps: string };
+  pricing: { source: string; timestamp: string; ethJpy: string; usdcJpy: string };
+  allocationStatus: string;
+  risk: string;
+  defi: { enabled: boolean; activationThresholdJpy: string; candidates: string[] };
+  btc: { enabled: boolean; activationThresholdJpy: string };
+};
+
+export type DefiOpportunities = {
+  enabled: boolean;
+  activationThresholdJpy: number;
+  opportunities: Array<{
+    protocol: string; chain: string; asset: string; address: string;
+    apyPercent: number | null; apySource: string; riskScore: number;
+    riskLabel: string; riskMethod: string; available: boolean; note?: string;
+  }>;
+};
+
 export type WalletStatus = {
   role: "operational" | "legacy" | "treasury";
   wallet: string;
@@ -38,6 +69,7 @@ export type Transaction = {
   type: string;
   amountJpyc?: string;
   amountEth?: string;
+  amountUsdc?: string;
   txHash?: string;
   blockNumber?: number;
   note?: string;

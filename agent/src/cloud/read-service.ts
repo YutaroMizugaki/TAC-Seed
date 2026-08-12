@@ -4,7 +4,12 @@ import type { MonitoredWallet } from "../v0/config.js";
 import { verifyVault } from "../v0/verification.js";
 import { readDashboardStatus } from "./status-service.js";
 
-export type TacSeedReadService = ReturnType<typeof createTacSeedReadService>;
+export type TacSeedReadService = {
+  portfolio(): Promise<unknown>;
+  transactions(limit?: number): Promise<unknown>;
+  system(): Promise<unknown>;
+  opportunities?(): Promise<unknown>;
+};
 
 export function createTacSeedReadService(core: TacSeedCore, wallets: string | MonitoredWallet[]) {
   const monitoredWallets = typeof wallets === "string" ? [{ role: "operational" as const, address: wallets }] : wallets;

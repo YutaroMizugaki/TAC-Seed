@@ -9,6 +9,7 @@ export type LedgerEntry = {
   type: LedgerEventType;
   amountJpyc?: string;
   amountEth?: string;
+  amountUsdc?: string;
   txHash?: string;
   blockNumber?: number;
   navJpyc?: string;

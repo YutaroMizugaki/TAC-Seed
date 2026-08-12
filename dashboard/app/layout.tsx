@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "TAC Seed", description: "Read-only JPYC portfolio dashboard" };
+export const metadata: Metadata = { title: "TAC Seed", description: "Read-only Base USDC treasury dashboard" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="ja"><body>
@@ -12,6 +12,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <span className="readonly">READ ONLY</span>
     </header>
     <main>{children}</main>
-    <footer>JPYC · Ethereum Mainnet · Data is informational and may be delayed.</footer>
+    <footer>Base · USDC / ETH · Read-only data may be delayed. No cloud signer.</footer>
   </body></html>;
 }

@@ -11,7 +11,7 @@ Pricing snapshot checked 2026-08-12. Free quotas are generally aggregated by bil
 | Cloud Logging | a few structured status/error lines per hour | first 50 GiB/project/month, default retention included | verbose/debug/RPC payload logging or retention over default | ¥0 |
 | Cloud Build | occasional deployment, normally <30 build-minutes/month | 2,500 promotional e2-standard-2 minutes/month per billing account | frequent builds or non-free worker type | ¥0 |
 | Artifact Registry | one compressed Node image, keep newest 2 and total under 0.5 GiB | 0.5 GiB-month per billing account | stale images push total above 0.5 GiB; scanning if enabled | ¥0 |
-| Ethereum RPC | hourly reads and occasional dashboard fallback via PublicNode | public endpoint advertised as free; no contractual quota assumed | provider policy/reliability change; use `TAC_RPC_URL` to replace | ¥0 |
+| Base RPC | hourly ETH/USDC reads and occasional dashboard fallback via Base public RPC | public endpoint; no contractual quota assumed | provider policy/reliability change; use `TAC_BASE_RPC_URL` to replace | ¥0 |
 | Vercel Hobby | 3 dynamic read-only pages with cached upstream fetches, personal use | free Hobby limits; 1M function invocations, 4 CPU-hours, 360 GB-hours and other included usage | non-personal/commercial use or limits exceeded; Hobby is normally paused rather than billed | ¥0 |
 | Cloud KMS / HSM | 1 pinned secp256k1 HSM key version plus low-volume signing | no zero-cost assumption | additional active key versions and signing operations | about US$3.00 (Google Cloud console displayed ¥491.235/month on 2026-08-12) |
 

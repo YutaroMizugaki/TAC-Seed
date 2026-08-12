@@ -1,6 +1,6 @@
 # TAC Seed read-only MCP
 
-TAC SeedのMCPサーバーは、AIクライアントから運用状況を確認するための読み取り専用インターフェースです。
+TAC SeedのMCPサーバーは、AIクライアントからBase Treasuryの運用状況を確認するための読み取り専用インターフェースです。
 
 ## 公開する機能
 
@@ -43,8 +43,9 @@ Originヘッダーがないサーバー間・CLI接続は利用できます。Or
 ```bash
 cd agent
 npm run build
-TAC_WALLET_ADDRESS=0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9 \
-TAC_MONITORED_WALLETS=operational=0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9,legacy=0x1F82741e540C41750d66C4E46d3675ada040F446 \
+TAC_TREASURY_MODE=base-usdc \
+TAC_BASE_WALLET_ADDRESS=0x... \
+TAC_BASE_RPC_URL=https://mainnet.base.org \
 npm run mcp
 ```
 
@@ -57,8 +58,9 @@ MCPクライアントの設定例:
       "command": "node",
       "args": ["/absolute/path/to/TAC-Seed/agent/dist/mcp/stdio.js"],
       "env": {
-        "TAC_WALLET_ADDRESS": "0x...",
-        "TAC_RPC_URL": "https://ethereum-rpc.publicnode.com"
+        "TAC_TREASURY_MODE": "base-usdc",
+        "TAC_BASE_WALLET_ADDRESS": "0x...",
+        "TAC_BASE_RPC_URL": "https://mainnet.base.org"
       }
     }
   }
