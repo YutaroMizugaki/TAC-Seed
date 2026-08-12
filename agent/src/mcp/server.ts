@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod/v4";
 import type { TacSeedReadService } from "../cloud/read-service.js";
+import { calculateNonSellRebalance } from "../base/non-sell-rebalance.js";
 
 const JSON_MIME = "application/json";
 
@@ -40,6 +41,31 @@ export function createTacSeedMcpServer(read: TacSeedReadService): McpServer {
     async (uri) => jsonResource(uri.href, await read.system()),
   );
 
+  server.registerTool(
+    "calculate_deposit_allocation",
+    {
+      title: "Calculate no-sell deposit allocation",
+      description: "Recommend how a new JPY deposit should be split between USDC and ETH to approach the 70/30 target without selling. This tool never signs, swaps, or submits transactions.",
+      inputSchema: { depositAmountJpy: z.number().int().min(1).max(100_000_000).describe("New deposit amount in whole Japanese yen") },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ depositAmountJpy }) => {
+      const portfolio = await read.portfolio() as {
+        assets?: { usdc?: { valueJpy?: string; targetBps?: string }; eth?: { valueJpy?: string } };
+      };
+      const usdc = portfolio.assets?.usdc?.valueJpy;
+      const eth = portfolio.assets?.eth?.valueJpy;
+      if (usdc == null || eth == null) throw new Error("No-sell allocation is available in Base USDC mode only");
+      const micros = (value: string) => {
+        if (!/^\d+(\.\d{1,6})?$/.test(value)) throw new Error("Portfolio returned an invalid JPY value");
+        const [whole, fraction = ""] = value.split(".");
+        return BigInt(whole) * 1_000_000n + BigInt(fraction.padEnd(6, "0"));
+      };
+      return toolResult(calculateNonSellRebalance(
+        micros(usdc), micros(eth), BigInt(depositAmountJpy), BigInt(portfolio.assets?.usdc?.targetBps ?? "7000"),
+      ));
+    },
+  );
   server.registerTool(
     "get_portfolio",
     {

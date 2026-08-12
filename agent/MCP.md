@@ -12,11 +12,12 @@ Resources:
 
 Tools:
 
+- `calculate_deposit_allocation`（円の入金予定額から、売却なしのUSDC/ETH推奨配分を計算）
 - `get_portfolio`
 - `list_transactions`（1〜100件）
 - `get_system_status`
 
-すべてread-onlyとして宣言されています。秘密鍵、keystore、ウォレットパスワードは読み込みません。署名、deposit、withdraw、redeem、pause、resumeはMCPに存在しません。
+すべてread-onlyとして宣言されています。`calculate_deposit_allocation`も提案を返すだけで、購入やSwapは実行しません。秘密鍵、keystore、ウォレットパスワードは読み込みません。署名、deposit、withdraw、redeem、pause、resumeはMCPに存在しません。
 
 ## Cloud Run / Streamable HTTP
 

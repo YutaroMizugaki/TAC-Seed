@@ -1,6 +1,7 @@
 import { api, type BasePortfolioStatus, type DefiOpportunities } from "../lib/api";
 import { compactAddress, formatCurrency, formatPercentFromBps } from "../lib/format";
 import { DataUnavailable } from "./unavailable";
+import { DepositRebalance } from "./deposit-rebalance";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,12 @@ async function OverviewContent() {
         <div className="row"><span>資産額に対する手数料率</span><strong>{formatPercentFromBps(data.costs.costRatioBps)}</strong></div>
         <div className="row"><span>記録済み取引</span><strong>{data.costs.recordedTransactions}件</strong></div>
       </article>
+
+      <DepositRebalance
+        currentUsdcJpy={data.assets.usdc.valueJpy}
+        currentEthJpy={data.assets.eth.valueJpy}
+        targetUsdcBps={data.assets.usdc.targetBps}
+      />
 
       <article className="card wide"><label>Phase Gates</label>
         <div className="row"><span>DeFi Yield</span><strong>{defiReady ? "検討可能" : `停止中（${formatCurrency(data.defi.activationThresholdJpy)}から）`}</strong></div>
