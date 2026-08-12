@@ -159,6 +159,8 @@ gcloud run deploy tac-seed-executor \
 
 Run `npm run build && npm run wallet:address` under an identity with `cloudkms.cryptoKeyVersions.viewPublicKey`. The printed address must exactly equal `TAC_WALLET_ADDRESS`; mismatch is a hard stop. `EXECUTION_MODE=dry-run` builds, validates, and simulates only. Signing and broadcasting are forbidden in this mode.
 
+The HSM key created on 2026-08-12 derives `0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9`. The existing monitored wallet remains `0x1F82741e540C41750d66C4E46d3675ada040F446`, so executor deployment and any `TAC_WALLET_ADDRESS` change remain blocked pending a separate migration decision. A dummy EIP-1559 signing test recovered the HSM address successfully and was not broadcast.
+
 Rollback: set `EXECUTION_MODE=disabled`, remove any executor trigger, and route no traffic to the executor. Do not destroy the key version during incident response; preserve it for address recovery and audit. The read-only API, MCP, dashboard, monitoring, and accounting continue independently.
 
 See [`DISASTER_RECOVERY.md`](DISASTER_RECOVERY.md) for recovery data and checks.

@@ -8,7 +8,10 @@ Store this document without credentials. Record only public resource identifiers
 - KMS location: `us-central1`
 - Key ring: `tac-seed`
 - Crypto key: `ethereum-signer`
-- Pinned key version: `1` (replace only after actual creation and verification)
+- Pinned key version: `1`
+- HSM signer address: `0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9`
+- Existing monitored wallet: `0x1F82741e540C41750d66C4E46d3675ada040F446`
+- Address migration status: **not approved**; keep execution disabled while these addresses differ
 - Executor service account: `tac-seed-executor@tac-seed.iam.gserviceaccount.com`
 - Read-only API service account: `tac-seed-runtime@tac-seed.iam.gserviceaccount.com` (must not have KMS sign)
 - Ethereum chain ID: `1`
@@ -29,3 +32,11 @@ Store this document without credentials. Record only public resource identifiers
 8. Enabling `execute` requires a separate human approval and a fresh small-value runbook. It is not part of recovery.
 
 The HSM private key is non-exportable. Recovery means restoring IAM and service configuration around the same key version, not copying private key material. Never store credentials, tokens, passwords, private keys, seed phrases, or exported browser sessions here.
+
+## 2026-08-12 verification
+
+- Key version `1` reported `ENABLED`, `EC_SIGN_SECP256K1_SHA256`, and `HSM`.
+- A dummy EIP-1559 Mainnet transaction was signed without broadcasting it.
+- The recovered signer address exactly matched the HSM public-key address above.
+- No JPYC approval, deposit, withdrawal, transfer, or transaction broadcast was performed.
+- The HSM address differs from the existing monitored wallet. Do not deploy an executor or change `TAC_WALLET_ADDRESS` until a separate address-migration decision is approved.
