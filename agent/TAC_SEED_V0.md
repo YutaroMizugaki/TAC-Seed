@@ -36,7 +36,26 @@ TacSeedCore
 └─ Ledger                  JSONLの監査記録
 ```
 
-秘密鍵処理と運用先処理はCoreから分離しているため、将来KMS/Safeや別YieldAdapterへ差し替えられます。
+秘密鍵処理と運用先処理はCoreから分離されています。V0.1では `TransactionSigner` の実装としてローカルkeystoreとGoogle Cloud KMSを選択できます。KMSは数値のkey versionを固定し、HSM公開鍵からEthereum addressを導出します。秘密鍵materialは取得・保存しません。
+
+## HSM署名と実行境界
+
+署名可能な経路は `Transaction proposal → Security policy → verify-vault/bytecode hash → balance check → nonce check → eth_call/estimateGas → signer → broadcast` の順に固定します。Mainnet、固定JPYC/Vault、`approve`・`deposit`・`withdraw`・`redeem`だけを許可し、ETH value、任意recipient、未知selector、無制限approve、1回または1日1,000 JPYC超過を拒否します。Pause/RPC/Firestore/simulation/ABI/nonceの状態を確定できない場合はfail closedです。
+
+```text
+EXECUTION_MODE=disabled  # 既定。buildもsignもbroadcastもしない
+EXECUTION_MODE=dry-run   # build・policy・simulationのみ。sign/broadcast禁止
+EXECUTION_MODE=execute   # 別途人間の承認後のみ
+```
+
+KMS公開アドレスの確認:
+
+```bash
+npm run build
+TAC_KMS_KEY_VERSION=projects/.../cryptoKeyVersions/1 npm run wallet:address
+```
+
+Cloud上のread-only APIとMCPは従来どおり署名コードへ接続せず、KMS署名IAMも付与しません。ローカルkeystore方式は開発・緊急移行試験用に残します。
 
 ## 初期設定
 
