@@ -82,11 +82,17 @@ function environment(name: string): string {
 }
 
 export async function api<T>(path: string, revalidate = 3600): Promise<T> {
-  const response = await fetch(`${environment("TAC_API_URL").replace(/\/$/, "")}${path}`, {
-    headers: { authorization: `Bearer ${environment("TAC_READ_API_TOKEN")}` },
-    next: { revalidate },
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!response.ok) throw new Error(`TAC Seed API returned ${response.status}`);
-  return response.json() as Promise<T>;
+  try {
+    const response = await fetch(`${environment("TAC_API_URL").replace(/\/$/, "")}${path}`, {
+      headers: { authorization: `Bearer ${environment("TAC_READ_API_TOKEN")}` },
+      next: { revalidate },
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) throw new Error(`TAC Seed API returned ${response.status}`);
+    return response.json() as Promise<T>;
+  } catch (error) {
+    console.warn("Primary TAC Seed API unavailable; using read-only Base fallback", error);
+    const { directBaseFallback } = await import("./direct-base");
+    return directBaseFallback<T>(path);
+  }
 }
