@@ -9,7 +9,7 @@
     "dev": "tsx src/run.ts",
     "monitor": "tsx src/run.ts",
     "tac:v0": "tsx src/v0/cli.ts",
-    "tac:execute": "tsx src/execution/cli.ts",
+    "tac:execute": "node dist/execution/cli.js",
     "mcp": "node dist/mcp/stdio.js",
     "mcp:dev": "tsx src/mcp/stdio.ts",
     "wallet:address": "node dist/signers/address-cli.js",
