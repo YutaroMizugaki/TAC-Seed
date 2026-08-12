@@ -18,6 +18,7 @@ export type TacConfig = {
   firestoreLedgerCollection: string;
   firestorePauseDocument: string;
   walletAddress?: string;
+  monitoredWallets: MonitoredWallet[];
   executionMode: "disabled" | "dry-run" | "execute";
   signerBackend: "local" | "google-kms";
   kmsKeyVersion?: string;
@@ -28,6 +29,24 @@ export type TacConfig = {
   firestoreAuditCollection: string;
   executionAuditPath: string;
 };
+
+export type MonitoredWalletRole = "operational" | "legacy" | "treasury";
+export type MonitoredWallet = { role: MonitoredWalletRole; address: string };
+
+function parseMonitoredWallets(value: string | undefined, fallback?: string): MonitoredWallet[] {
+  const entries = value?.split(",").map((item) => item.trim()).filter(Boolean) ?? [];
+  const wallets = entries.map((entry) => {
+    const [role, address, extra] = entry.split("=");
+    if (extra || !role || !address || !["operational", "legacy", "treasury"].includes(role)) {
+      throw new Error("TAC_MONITORED_WALLETS must use role=0xAddress entries");
+    }
+    return { role: role as MonitoredWalletRole, address: getAddress(address) };
+  });
+  if (wallets.length === 0 && fallback) wallets.push({ role: "operational", address: getAddress(fallback) });
+  if (new Set(wallets.map((wallet) => wallet.address)).size !== wallets.length) throw new Error("Monitored wallet addresses must be unique");
+  if (wallets.filter((wallet) => wallet.role === "operational").length > 1) throw new Error("Only one operational wallet is allowed");
+  return wallets;
+}
 
 function assertFixedAddress(env: NodeJS.ProcessEnv, name: string, expected: string): void {
   const value = env[name];
@@ -54,6 +73,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
   const maxDailyDeposit = parseJpyc(env.TAC_MAX_DAILY_DEPOSIT_JPYC ?? "1000");
   const maxDailyWithdraw = parseJpyc(env.TAC_MAX_DAILY_WITHDRAW_JPYC ?? "1000");
   if (maxDailyDeposit > fixedExecutionLimit || maxDailyWithdraw > fixedExecutionLimit) throw new Error("Daily JPYC limits cannot exceed the V0 fixed limit of 1000");
+  const explicitWallet = env.TAC_WALLET_ADDRESS ? getAddress(env.TAC_WALLET_ADDRESS) : undefined;
+  const monitoredWallets = parseMonitoredWallets(env.TAC_MONITORED_WALLETS, explicitWallet);
+  const operationalWallet = monitoredWallets.find((wallet) => wallet.role === "operational")?.address;
+  if (explicitWallet && operationalWallet && explicitWallet !== operationalWallet) {
+    throw new Error("TAC_WALLET_ADDRESS must equal the operational monitored wallet");
+  }
   return {
     rpcUrl: env.TAC_RPC_URL ?? "https://ethereum-rpc.publicnode.com",
     chainId,
@@ -68,7 +93,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
     gcpProjectId: env.GOOGLE_CLOUD_PROJECT,
     firestoreLedgerCollection: env.TAC_FIRESTORE_LEDGER_COLLECTION ?? "tac_seed_ledger",
     firestorePauseDocument: env.TAC_FIRESTORE_PAUSE_DOCUMENT ?? "tac_seed_state/pause",
-    walletAddress: env.TAC_WALLET_ADDRESS ? getAddress(env.TAC_WALLET_ADDRESS) : undefined,
+    walletAddress: explicitWallet ?? operationalWallet,
+    monitoredWallets,
     executionMode,
     signerBackend,
     kmsKeyVersion: env.TAC_KMS_KEY_VERSION,

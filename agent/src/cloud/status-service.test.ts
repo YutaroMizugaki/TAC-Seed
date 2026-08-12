@@ -32,3 +32,14 @@ test("creates a read-only dashboard snapshot from the existing core boundaries",
 test("pause state dominates the cloud risk status", async () => {
   assert.equal((await readDashboardStatus(fakeCore(true), "0x0000000000000000000000000000000000000001")).risk, "PAUSED");
 });
+
+test("aggregates operational and legacy wallets while marking legacy monitor-only", async () => {
+  const status = await readDashboardStatus(fakeCore(), [
+    { role: "operational", address: "0x0000000000000000000000000000000000000001" },
+    { role: "legacy", address: "0x0000000000000000000000000000000000000002" },
+  ]);
+  assert.equal(status.accountingNavJpyc, parseJpyc("20000").toString());
+  assert.equal(status.wallets?.length, 2);
+  assert.equal(status.wallets?.[1]?.status, "MONITOR_ONLY");
+  assert.equal(status.wallet, "0x0000000000000000000000000000000000000001");
+});

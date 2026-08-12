@@ -43,7 +43,9 @@ Originヘッダーがないサーバー間・CLI接続は利用できます。Or
 ```bash
 cd agent
 npm run build
-TAC_WALLET_ADDRESS=0x... npm run mcp
+TAC_WALLET_ADDRESS=0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9 \
+TAC_MONITORED_WALLETS=operational=0x4ad3A45aaC0350902F9a03861060Eb13cC01D2d9,legacy=0x1F82741e540C41750d66C4E46d3675ada040F446 \
+npm run mcp
 ```
 
 MCPクライアントの設定例:
