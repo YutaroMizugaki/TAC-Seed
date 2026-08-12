@@ -4,7 +4,7 @@ import { compactAddress, formatJpyc, signed } from "../lib/format";
 export const dynamic = "force-dynamic";
 
 export default async function Overview() {
-  const data = await api<PortfolioStatus>("/api/v1/portfolio");
+  const data = await api<PortfolioStatus>("/api/v1/portfolio", 0);
   const yieldNumber = Number(data.netYieldJpyc);
   const riskWarning = data.risk !== "NORMAL";
   return <>
