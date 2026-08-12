@@ -42,6 +42,18 @@ export type BasePortfolioStatus = {
   btc: { enabled: boolean; activationThresholdJpy: string };
 };
 
+export type BaseBalanceStatus = {
+  chain: "Base";
+  chainId: number;
+  timestamp: string;
+  blockNumber: number;
+  wallet: string;
+  assets: {
+    usdc: { address: string; balance: string };
+    eth: { balance: string };
+  };
+};
+
 export type DefiOpportunities = {
   enabled: boolean;
   activationThresholdJpy: number;

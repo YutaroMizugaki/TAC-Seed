@@ -2,16 +2,21 @@
 
 import { useState } from "react";
 
-export function CopyButton({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
+export function CopyButton({ value, label = "アドレスをコピー" }: { value: string; label?: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
 
   async function copy() {
-    await navigator.clipboard.writeText(value);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1_500);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(value);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+    window.setTimeout(() => setStatus("idle"), 1_500);
   }
 
   return <button className="copy-button" type="button" onClick={copy}>
-    {copied ? "コピーしました" : "アドレスをコピー"}
+    {status === "copied" ? "コピーしました" : status === "failed" ? "コピーに失敗しました" : label}
   </button>;
 }
