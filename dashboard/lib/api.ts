@@ -85,6 +85,7 @@ export async function api<T>(path: string, revalidate = 3600): Promise<T> {
   const response = await fetch(`${environment("TAC_API_URL").replace(/\/$/, "")}${path}`, {
     headers: { authorization: `Bearer ${environment("TAC_READ_API_TOKEN")}` },
     next: { revalidate },
+    signal: AbortSignal.timeout(15_000),
   });
   if (!response.ok) throw new Error(`TAC Seed API returned ${response.status}`);
   return response.json() as Promise<T>;

@@ -1,5 +1,6 @@
 import { api } from "../../lib/api";
 import { compactAddress, formatPercentFromBps } from "../../lib/format";
+import { DataUnavailable } from "../unavailable";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,15 @@ type SystemStatus = {
 };
 
 export default async function System() {
+  try {
+    return await SystemContent();
+  } catch (error) {
+    console.error("System status unavailable", error);
+    return <DataUnavailable section="System status" />;
+  }
+}
+
+async function SystemContent() {
   const data = await api<SystemStatus>("/api/v1/system", 0);
   return <><span className="eyebrow">Runtime</span><h2>System</h2><p className="subtle">Cloud側は残高監視専用です。秘密鍵、Signer、自動送金機能はありません。</p><section className="grid">
     <article className="card wide"><label>Treasury</label><div className="row"><span>Phase</span><strong>{data.phase}</strong></div><div className="row"><span>Network</span><strong>{data.chain} ({data.chainId})</strong></div><div className="row"><span>Wallet</span><strong className="mono">{compactAddress(data.wallet)}</strong></div><div className="row"><span>Mode</span><strong>{data.mode.toUpperCase()}</strong></div></article>
