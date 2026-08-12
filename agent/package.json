@@ -9,11 +9,12 @@
     "dev": "tsx src/run.ts",
     "monitor": "tsx src/run.ts",
     "tac:v0": "tsx src/v0/cli.ts",
+    "tac:base": "tsx src/base/cli.ts",
     "tac:execute": "node dist/execution/cli.js",
     "mcp": "node dist/mcp/stdio.js",
     "mcp:dev": "tsx src/mcp/stdio.ts",
     "wallet:address": "node dist/signers/address-cli.js",
-    "test:v0": "node --import tsx --test src/v0/*.test.ts src/cloud/*.test.ts src/mcp/*.test.ts src/signers/*.test.ts src/execution/*.test.ts",
+    "test:v0": "node --import tsx --test src/base/*.test.ts src/v0/*.test.ts src/cloud/*.test.ts src/mcp/*.test.ts src/signers/*.test.ts src/execution/*.test.ts",
     "cloud": "node dist/cloud/server.js"
   },
   "dependencies": {

@@ -1,6 +1,7 @@
 import { Firestore } from "@google-cloud/firestore";
 import { BaseLedgerStore, type LedgerEntry } from "./ledger.js";
 import type { PauseState, PauseStore } from "./pause-store.js";
+import type { BaseTreasurySnapshot } from "../base/treasury-service.js";
 
 function clean<T extends Record<string, unknown>>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as T;
@@ -88,6 +89,19 @@ export class FirestoreSnapshotStore {
   async getCurrent(): Promise<PortfolioSnapshot | null> {
     const document = await this.firestore.doc("tac_seed_state/current_portfolio").get();
     return document.exists ? document.data() as PortfolioSnapshot : null;
+  }
+
+  async setBaseCurrent(snapshot: BaseTreasurySnapshot): Promise<void> {
+    const firestore = this.firestore;
+    const batch = firestore.batch();
+    batch.set(firestore.doc("tac_seed_state/base_current_portfolio"), snapshot);
+    batch.create(firestore.collection("tac_seed_portfolio_history").doc(), snapshot);
+    await batch.commit();
+  }
+
+  async getBaseCurrent(): Promise<BaseTreasurySnapshot | null> {
+    const document = await this.firestore.doc("tac_seed_state/base_current_portfolio").get();
+    return document.exists ? document.data() as BaseTreasurySnapshot : null;
   }
 }
 

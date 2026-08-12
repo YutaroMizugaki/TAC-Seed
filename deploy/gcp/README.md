@@ -20,6 +20,7 @@ Use a dedicated GCP project for TAC Seed. The Firestore Admin SDK uses IAM rathe
 export GCP_PROJECT_ID=your-project-id
 export GCP_BILLING_ACCOUNT=000000-000000-000000
 export TAC_WALLET_ADDRESS=0x...
+export TAC_BASE_WALLET_ADDRESS=0x...
 export TAC_MONITORED_WALLETS="operational=0x...,legacy=0x..."
 export TAC_READ_API_TOKEN=$(openssl rand -hex 32)
 ```
@@ -63,7 +64,7 @@ gcloud run deploy tac-seed-api \
   --cpu=1 --memory=512Mi --concurrency=10 \
   --min=0 --max=1 --timeout=60 \
   --no-cpu-boost \
-  --set-env-vars="TAC_STORE_MODE=firestore,TAC_AUTO_DEPOSIT_ENABLED=false,TAC_CHAIN_ID=1,TAC_WALLET_ADDRESS=$TAC_WALLET_ADDRESS,TAC_MONITORED_WALLETS=$TAC_MONITORED_WALLETS,GOOGLE_CLOUD_PROJECT=$GCP_PROJECT_ID,TAC_SCHEDULER_SERVICE_ACCOUNT=tac-seed-scheduler@$GCP_PROJECT_ID.iam.gserviceaccount.com" \
+  --set-env-vars="TAC_TREASURY_MODE=base-usdc,TAC_BASE_RPC_URL=https://mainnet.base.org,TAC_BASE_WALLET_ADDRESS=$TAC_BASE_WALLET_ADDRESS,TAC_STORE_MODE=firestore,TAC_AUTO_DEPOSIT_ENABLED=false,TAC_CHAIN_ID=1,TAC_WALLET_ADDRESS=$TAC_WALLET_ADDRESS,TAC_MONITORED_WALLETS=$TAC_MONITORED_WALLETS,GOOGLE_CLOUD_PROJECT=$GCP_PROJECT_ID,TAC_SCHEDULER_SERVICE_ACCOUNT=tac-seed-scheduler@$GCP_PROJECT_ID.iam.gserviceaccount.com" \
   --set-secrets="TAC_READ_API_TOKEN=tac-seed-read-api-token:latest"
 ```
 

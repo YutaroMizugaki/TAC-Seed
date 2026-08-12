@@ -1,24 +1,58 @@
-import { api, type PortfolioStatus } from "../lib/api";
-import { compactAddress, formatJpyc, signed } from "../lib/format";
+import { api, type BasePortfolioStatus, type DefiOpportunities } from "../lib/api";
+import { compactAddress, formatCurrency, formatPercentFromBps } from "../lib/format";
 
 export const dynamic = "force-dynamic";
 
 export default async function Overview() {
-  const data = await api<PortfolioStatus>("/api/v1/portfolio", 0);
-  const yieldNumber = Number(data.netYieldJpyc);
-  const riskWarning = data.risk !== "NORMAL";
+  const [data, defi] = await Promise.all([
+    api<BasePortfolioStatus>("/api/v1/portfolio", 0),
+    api<DefiOpportunities>("/api/v1/opportunities", 300),
+  ]);
+  const riskWarning = !["IN_BAND", "EMPTY"].includes(data.risk);
+  const total = Number(data.totalValueJpy);
+  const defiReady = total >= Number(data.defi.activationThresholdJpy);
   return <>
-    <section className="hero"><span className="eyebrow">Ethereum Mainnet · 全監視ウォレット</span><h1>{formatJpyc(data.accountingNavJpyc)} <span className="unit">JPYC NAV</span></h1><p className="subtle">運用候補 {compactAddress(data.wallet)} · Block {data.blockNumber.toLocaleString("ja-JP")} · {new Date(data.timestamp).toLocaleString("ja-JP")}</p></section>
+    <section className="hero">
+      <span className="eyebrow">{data.chain} Network · {data.phase} · Read Only</span>
+      <h1>{formatCurrency(data.totalValueJpy)} <span className="unit">総資産</span></h1>
+      <p className="subtle">Wallet {compactAddress(data.wallet)} · Block {data.blockNumber.toLocaleString("ja-JP")} · {new Date(data.timestamp).toLocaleString("ja-JP")}</p>
+    </section>
     <section className="grid">
-      <article className="card"><label>Liquid JPYC</label><div className="value">{formatJpyc(data.liquidJpyc)}<span className="unit">JPYC</span></div></article>
-      <article className="card"><label>Yield Vault</label><div className="value">{formatJpyc(data.vaultAssetsJpyc)}<span className="unit">JPYC</span></div></article>
-      <article className="card"><label>Net Yield</label><div className={`value ${yieldNumber >= 0 ? "positive" : "negative"}`}>{yieldNumber >= 0 ? "+" : ""}{formatJpyc(data.netYieldJpyc)}<span className="unit">JPYC</span></div></article>
-      <article className="card"><label>Return</label><div className={`value ${(data.returnPercent ?? 0) >= 0 ? "positive" : "negative"}`}>{signed(data.returnPercent)}</div></article>
-      <article className="card"><label>Withdrawable</label><div className="value">{data.withdrawablePercent.toFixed(2)}<span className="unit">%</span></div></article>
-      <article className="card"><label>Risk</label><div className={`value risk ${riskWarning ? "warn" : ""}`}>{data.risk}</div></article>
-      <article className="card wide"><label>Allocation</label><div className="row"><span>Vault</span><strong>{(Number(data.vaultRatioBps) / 100).toFixed(2)}%</strong></div><div className="row"><span>Target band</span><strong>90–98%</strong></div></article>
-      <article className="card wide"><label>Controls</label><div className="row"><span>Auto Deposit</span><strong>{data.autoDepositEnabled ? "ON" : "OFF"}</strong></div><div className="row"><span>Emergency Pause</span><strong>{data.paused ? "PAUSED" : "READY"}</strong></div></article>
-      {(data.wallets ?? []).map((wallet) => <article className="card wide" key={wallet.wallet}><label>{wallet.role === "operational" ? "HSM運用候補" : wallet.role === "legacy" ? "旧ウォレット" : "資金保管"}</label><div className="row"><span>Address</span><strong className="mono">{compactAddress(wallet.wallet)}</strong></div><div className="row"><span>Status</span><strong>{wallet.status}</strong></div><div className="row"><span>JPYC NAV</span><strong>{formatJpyc(wallet.accountingNavJpyc)} JPYC</strong></div><div className="row"><span>Liquid / Vault</span><strong>{formatJpyc(wallet.liquidJpyc)} / {formatJpyc(wallet.vaultAssetsJpyc)}</strong></div><div className="row"><span>Gas</span><strong>{wallet.gasEth} ETH</strong></div></article>)}
+      <article className="card"><label>USDC</label><div className="value">{data.assets.usdc.balance}<span className="unit">USDC</span></div><p className="subtle">{formatCurrency(data.assets.usdc.valueJpy)}</p></article>
+      <article className="card"><label>ETH</label><div className="value">{Number(data.assets.eth.balance).toFixed(6)}<span className="unit">ETH</span></div><p className="subtle">{formatCurrency(data.assets.eth.valueJpy)} · ガス兼用</p></article>
+      <article className="card"><label>Portfolio Health</label><div className={`value risk ${riskWarning ? "warn" : ""}`}>{data.risk}</div><p className="subtle">許容乖離 ±5%</p></article>
+
+      <article className="card wide"><label>Allocation</label>
+        <div className="allocation"><div style={{ width: `${Number(data.assets.usdc.allocationBps) / 100}%` }} /><span /></div>
+        <div className="row"><span>USDC</span><strong>{formatPercentFromBps(data.assets.usdc.allocationBps)} / 目標 {formatPercentFromBps(data.assets.usdc.targetBps)}</strong></div>
+        <div className="row"><span>ETH</span><strong>{formatPercentFromBps(data.assets.eth.allocationBps)} / 目標 {formatPercentFromBps(data.assets.eth.targetBps)}</strong></div>
+      </article>
+
+      <article className="card wide"><label>Cost Monitoring</label>
+        <div className="row"><span>Total Gas Cost</span><strong>{formatCurrency(data.costs.totalGasJpy)} ({data.costs.totalGasEth} ETH)</strong></div>
+        <div className="row"><span>平均運用コスト</span><strong>{formatCurrency(data.costs.averageGasJpy)}</strong></div>
+        <div className="row"><span>資産額に対する手数料率</span><strong>{formatPercentFromBps(data.costs.costRatioBps)}</strong></div>
+        <div className="row"><span>記録済み取引</span><strong>{data.costs.recordedTransactions}件</strong></div>
+      </article>
+
+      <article className="card wide"><label>Phase Gates</label>
+        <div className="row"><span>DeFi Yield</span><strong>{defiReady ? "検討可能" : `停止中（${formatCurrency(data.defi.activationThresholdJpy)}から）`}</strong></div>
+        <div className="row"><span>候補</span><strong>{data.defi.candidates.join(" / ")}</strong></div>
+        <div className="row"><span>BTC枠</span><strong>{data.btc.enabled ? "有効" : `停止中（${formatCurrency(data.btc.activationThresholdJpy)}から）`}</strong></div>
+      </article>
+
+      {defi.opportunities.map((item) => <article className="card wide" key={item.protocol}><label>{item.protocol} · USDC候補</label>
+        <div className="row"><span>30-day / current APY</span><strong>{item.apyPercent == null ? "取得不能" : `${item.apyPercent.toFixed(2)}%`}</strong></div>
+        <div className="row"><span>TAC Seed Risk Score</span><strong>{item.riskScore}/100 · {item.riskLabel}</strong></div>
+        <div className="row"><span>Status</span><strong>{defiReady ? "要・個別承認" : "10万円まで無効"}</strong></div>
+        <p className="subtle">{item.note}。スコアはTAC Seed独自ヒューリスティックで、外部格付けではありません。</p>
+      </article>)}
+
+      <article className="card wide"><label>Pricing</label>
+        <div className="row"><span>ETH / JPY</span><strong>{formatCurrency(data.pricing.ethJpy)}</strong></div>
+        <div className="row"><span>USDC / JPY</span><strong>{formatCurrency(data.pricing.usdcJpy)}</strong></div>
+        <div className="row"><span>Source</span><strong>{data.pricing.source}</strong></div>
+      </article>
     </section>
   </>;
 }

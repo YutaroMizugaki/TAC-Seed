@@ -19,3 +19,12 @@ export function signed(value: number | null, suffix = "%"): string {
   if (value == null) return "—";
   return `${value >= 0 ? "+" : ""}${value.toFixed(2)}${suffix}`;
 }
+
+export function formatCurrency(value?: string): string {
+  if (value == null) return "—";
+  return new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY", maximumFractionDigits: 2 }).format(Number(value));
+}
+
+export function formatPercentFromBps(value: string): string {
+  return `${(Number(value) / 100).toFixed(2)}%`;
+}

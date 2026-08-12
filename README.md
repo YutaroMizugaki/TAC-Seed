@@ -1,6 +1,8 @@
-# FundOS — 特定目的基金（Phase 1 + 限定 Phase 2）
+# FundOS / TAC Seed Treasury
 
-> **TAC Seed V0を追加しました。** 個人の少額JPYCをSecured Finance Yield Vaultで実証運用する独立エージェントです。既存FundOS基金コントラクトとは責務を分けています。セットアップ、安全上限、復旧、deposit/withdraw手順は [`agent/TAC_SEED_V0.md`](agent/TAC_SEED_V0.md) を参照してください。
+> **TAC Seed Phase 0の標準構成はBase + USDCです。** USDC 70%・ETH 30%を読み取り専用で監視し、円換算、配分乖離、ガス累計をDashboard/MCPへ公開します。DeFiとBTCは総資産10万円まで無効です。設定と安全境界は [`agent/BASE_TREASURY.md`](agent/BASE_TREASURY.md) を参照してください。
+
+> 旧Ethereum/JPYC/Secured Finance V0は互換モードとして残しています。標準クラウド/MCPでは無効で、明示的な`TAC_TREASURY_MODE=legacy-jpyc`指定時だけ利用します。旧手順は [`agent/TAC_SEED_V0.md`](agent/TAC_SEED_V0.md) を参照してください。
 
 > **固定費0円優先クラウド構成:** `agent`にはFirestore切替可能なread-only Cloud Run API、`dashboard`にはVercel Hobby向けNext.js Dashboardを追加しています。Cloud/VercelにはSignerやwallet秘密情報を置きません。デプロイ手順は [`deploy/gcp/README.md`](deploy/gcp/README.md)、使用量見積りは [`COST_REPORT.md`](COST_REPORT.md) を参照してください。
 
