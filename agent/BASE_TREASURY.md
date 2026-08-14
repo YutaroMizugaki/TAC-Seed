@@ -50,3 +50,5 @@ Cloud RunやVercelへ秘密鍵、seed phrase、keystore、wallet password、KMS�
 ## 10万円到達後
 
 Aave/MorphoはAPYとTAC Seed独自Risk Scoreを候補表示するだけで、資金投入は別の実装・リスク審査・操作単位の承認後に行います。Risk Scoreは外部格付けではありません。BTC枠も同じ10万円ゲートを使い、Phase 0では購入を行いません。BaseでBTC枠を実装する際は、名称だけで決めず公式発行体・コントラクト・償還構造を再検証してからWBTCまたはcbBTCを固定します。
+
+実装順と「やらないこと」はリポジトリルートの [`ROADMAP.md`](../ROADMAP.md) を参照してください。10万円到達は自動で DeFi を有効化しません。

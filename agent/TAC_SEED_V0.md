@@ -169,3 +169,5 @@ Ledgerは`agent/data/tac-seed-ledger.jsonl`に、`DEPOSIT_TO_FUND`、`VAULT_DEPO
 - Strategy固有監査未確認、管理者変更、smart contract、JPYC、RPC、front-end/API各リスクを受容
 
 V0は損失を防ぐ保証をしません。紛失しても生活や事業へ影響しない少額だけを使用してください。
+
+標準クラウド/MCPは Base + USDC の読み取り専用です。V0 実行経路の位置づけは [`ROADMAP.md`](../ROADMAP.md) を参照してください。`EXECUTION_MODE=disabled` が既定のままである理由もそこにあります。

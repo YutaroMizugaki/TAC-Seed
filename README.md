@@ -231,7 +231,19 @@ Mock JPYC は誰でも無制限に mint できるテスト専用トークンで�
 - 助成 evidence のオフチェーン保管プロセス
 - 法人・税務・資金決済法などの法務確認（高専・公益法人との契約は Phase 2）
 
-## 今後の Phase 2 設計案（未実装）
+## 今後の開発方針
+
+現行コードの到達点に基づく実装順は [`ROADMAP.md`](ROADMAP.md) を正とします。
+
+要約:
+
+- **いまの標準**は Base + USDC Treasury の読み取り専用監視（Phase 0）
+- 次は DeFi 実行ではなく、入出金・ガスのオンチェーン記録、円建て元本、計算核の単一化、CI
+- Aave / Morpho / BTC は総資産10万円後も **提案のみ**。Cloud に Signer を置かない
+- FundOS コントラクトは基金の受け皿として残すが、TAC Seed 運用益との接続と監査前デプロイは後回し
+- Ethereum/JPYC Vault 実行は `EXECUTION_MODE=disabled` のまま
+
+FundOS としての中長期テーマ（未着手）:
 
 - 法人名義証券口座との会計連携
 - 外部運用戦略（Strategy Registry / Adapter）
