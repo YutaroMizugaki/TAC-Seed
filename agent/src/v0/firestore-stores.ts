@@ -1,8 +1,10 @@
 import { Firestore } from "@google-cloud/firestore";
+import { createHash } from "node:crypto";
 import { BaseLedgerStore, type LedgerEntry } from "./ledger.js";
 import type { PauseState, PauseStore } from "./pause-store.js";
 import type { BaseTreasurySnapshot } from "../base/treasury-service.js";
 import { assertBaseSnapshotV1, readBaseSnapshotDocument } from "../base/snapshot-schema.js";
+import type { BaseIndexerCheckpoint, BaseIndexerCheckpointStore } from "../base/transaction-indexer.js";
 
 function clean<T extends Record<string, unknown>>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as T;
@@ -17,6 +19,21 @@ export class FirestoreLedgerStore extends BaseLedgerStore {
   async append(entry: Omit<LedgerEntry, "timestamp">): Promise<void> {
     const timestamp = new Date().toISOString();
     await this.firestore.collection(this.collectionName).add(clean({ timestamp, ...entry }));
+  }
+
+  async upsert(entry: Omit<LedgerEntry, "timestamp">, key: string): Promise<boolean> {
+    const id = createHash("sha256").update(key).digest("hex");
+    const reference = this.firestore.collection(this.collectionName).doc(id);
+    return this.firestore.runTransaction(async (transaction) => {
+      const existing = await transaction.get(reference);
+      if (existing.exists) return false;
+      transaction.create(reference, clean({
+        timestamp: new Date().toISOString(),
+        ...entry,
+        metadata: { ...entry.metadata, dedupeKey: key },
+      }));
+      return true;
+    });
   }
 
   async read(limit = 100): Promise<LedgerEntry[]> {
@@ -107,6 +124,22 @@ export class FirestoreSnapshotStore {
     const decoded = readBaseSnapshotDocument(document.data());
     if (decoded.legacy) console.warn(JSON.stringify({ event: "legacy_snapshot_converted", schemaFrom: 0, schemaTo: 1 }));
     return decoded.snapshot;
+  }
+}
+
+export class FirestoreIndexerCheckpointStore implements BaseIndexerCheckpointStore {
+  constructor(
+    private readonly firestore: Firestore,
+    private readonly documentPath = "tac_seed_state/base_indexer_checkpoint",
+  ) {}
+
+  async read(_wallet: string): Promise<BaseIndexerCheckpoint | null> {
+    const document = await this.firestore.doc(this.documentPath).get();
+    return document.exists ? document.data() as BaseIndexerCheckpoint : null;
+  }
+
+  async write(checkpoint: BaseIndexerCheckpoint): Promise<void> {
+    await this.firestore.doc(this.documentPath).set(checkpoint);
   }
 }
 

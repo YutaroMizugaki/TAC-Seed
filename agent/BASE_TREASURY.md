@@ -40,7 +40,15 @@ Baseの取引レシートで実際に支払ったETHを確認後、監査台帳�
 npm run tac:base -- gas:record --eth 0.000001 --tx-hash 0x...
 ```
 
-Dashboardは記録済みGASイベントから、累計ガス代、平均ガス代、総資産に対する費用率を算出します。オンチェーン履歴の自動インデックスはPhase 0に含めません。
+Dashboardは記録済みGASイベントから、累計ガス代、平均ガス代、総資産に対する費用率を算出します。手動記録は後方互換として維持し、任意の読み取り専用Indexerで自動補完できます。
+
+## 読み取り専用Indexer
+
+`TAC_BASE_INDEXER_MODE`は`disabled`（既定）、`shadow`、`write`の順で段階導入します。`TAC_BASE_INDEXER_URL`はprovider非依存の正規化JSON adapterで、tokenは読み取り専用権限に限定します。token未設定時は安全に無効化され、portfolio APIは停止しません。
+
+Indexerは履歴候補を列挙するだけです。監視walletがsenderの取引だけをBase RPC receiptで再検証し、`gasUsed * effectiveGasPrice`をGAS台帳へ記録します。成功・失敗取引の双方を記録し、受信取引のgasは計上しません。`(8453, txHash, GAS)`を冪等キーにするため、手動記録と自動記録は重複しません。Firestoreの`base_indexer_checkpoint`はblock number/hash/cursorを保持し、既定20blockを巻き戻して再検証します。receipt不一致・取得不能は`UNVERIFIED`として記録せず、通知対象にします。
+
+初回は`shadow`でexplorer、receipt、既存手動台帳と比較してください。重複・欠損・gas帰属誤りがあれば`disabled`へ戻し、checkpointを進めないでください。
 
 ## 人間承認境界
 

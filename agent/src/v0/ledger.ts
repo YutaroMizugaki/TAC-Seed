@@ -12,6 +12,7 @@ export type LedgerEntry = {
   amountUsdc?: string;
   txHash?: string;
   blockNumber?: number;
+  chainId?: number;
   navJpyc?: string;
   metadata?: Record<string, string | number | boolean | null>;
   note?: string;
@@ -19,12 +20,14 @@ export type LedgerEntry = {
 
 export interface LedgerStore {
   append(entry: Omit<LedgerEntry, "timestamp">): Promise<void>;
+  upsert(entry: Omit<LedgerEntry, "timestamp">, key: string): Promise<boolean>;
   read(limit?: number): Promise<LedgerEntry[]>;
   initialCapital(): Promise<bigint>;
 }
 
 export abstract class BaseLedgerStore implements LedgerStore {
   abstract append(entry: Omit<LedgerEntry, "timestamp">): Promise<void>;
+  abstract upsert(entry: Omit<LedgerEntry, "timestamp">, key: string): Promise<boolean>;
   abstract read(limit?: number): Promise<LedgerEntry[]>;
 
   async initialCapital(): Promise<bigint> {
@@ -45,6 +48,13 @@ export class FileLedgerStore extends BaseLedgerStore {
     await chmod(this.ledgerPath, 0o600);
   }
 
+  async upsert(entry: Omit<LedgerEntry, "timestamp">, key: string): Promise<boolean> {
+    const existing = await this.read();
+    if (existing.some((item) => item.metadata?.dedupeKey === key)) return false;
+    await this.append({ ...entry, metadata: { ...entry.metadata, dedupeKey: key } });
+    return true;
+  }
+
   async read(limit?: number): Promise<LedgerEntry[]> {
     try {
       const body = await readFile(this.ledgerPath, "utf8");
@@ -60,3 +70,7 @@ export class FileLedgerStore extends BaseLedgerStore {
 
 // Backward-compatible local name used by V0 callers.
 export class Ledger extends FileLedgerStore {}
+
+export function ledgerDedupeKey(chainId: number, txHash: string, ledgerType: LedgerEventType): string {
+  return `${chainId}:${txHash.toLowerCase()}:${ledgerType}`;
+}

@@ -16,6 +16,8 @@ import { JsonRpcProvider } from "ethers";
 import type { TacSeedReadService } from "./read-service.js";
 import { DefiOpportunityService } from "../base/defi-opportunities.js";
 import { BaseRpcPool } from "../base/rpc-provider.js";
+import { loadBaseIndexerSettings } from "../base/transaction-source.js";
+import { BaseTransactionIndexer } from "../base/transaction-indexer.js";
 
 const config = loadConfig();
 const treasuryMode = process.env.TAC_TREASURY_MODE ?? "base-usdc";
@@ -45,6 +47,18 @@ const baseTreasury = baseConfig && baseRpc
     fetch,
     baseConfig.priceMaxAgeSeconds,
   ), stores.ledger)
+  : undefined;
+const baseIndexerSettings = baseConfig ? loadBaseIndexerSettings() : undefined;
+const baseIndexer = baseConfig && baseRpc && baseIndexerSettings?.source && stores.indexerCheckpoints
+  ? new BaseTransactionIndexer(
+    baseConfig.walletAddress,
+    baseIndexerSettings.source,
+    baseRpc,
+    stores.ledger,
+    stores.indexerCheckpoints,
+    baseIndexerSettings.reorgBlocks,
+    baseIndexerSettings.mode === "write",
+  )
   : undefined;
 const read: TacSeedReadService = baseTreasury
   ? createBaseTreasuryReadService(baseTreasury, stores, new DefiOpportunityService(baseMarketProvider!))
@@ -104,6 +118,14 @@ async function handler(request: IncomingMessage, response: ServerResponse): Prom
       : await readDashboardStatus(core!, config.monitoredWallets);
     if (baseTreasury) await stores.snapshots.setBaseCurrent(snapshot as Awaited<ReturnType<BaseTreasuryService["read"]>>);
     else await stores.snapshots.setCurrent(snapshot as Awaited<ReturnType<typeof readDashboardStatus>>);
+    if (baseIndexer) {
+      try {
+        const result = await baseIndexer.run();
+        console.info(JSON.stringify({ event: "base_indexer_run", ...result }));
+      } catch (error) {
+        console.error(JSON.stringify({ event: "base_indexer_failed", errorType: error instanceof Error ? error.name : "UnknownError" }));
+      }
+    }
     console.info(JSON.stringify({ event: "hourly_status", treasuryMode, timestamp: snapshot.timestamp, blockNumber: snapshot.blockNumber, risk: snapshot.risk }));
     return json(response, 200, snapshot);
   }

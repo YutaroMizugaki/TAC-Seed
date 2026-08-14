@@ -12,6 +12,8 @@ The existing `tac-seed-api` deployment remains read-only and intentionally has n
 - Secret Manager: one non-wallet read API token. Scheduler uses Google OIDC, not a stored shared secret.
 - Vercel: Hobby, personal/non-commercial dashboard, server-side read token only.
 
+任意のBase履歴Indexerを使う場合、tokenは取引履歴の読み取り専用scopeに限定し、Secret Managerへ別secretとして保存します。Indexer URLへcredentialを埋め込まず、初期値は`TAC_BASE_INDEXER_MODE=shadow`とします。Indexer未設定・障害時もportfolio snapshotは継続し、receipt未検証のgas値は台帳へ書きません。rollbackはmodeを`disabled`へ戻すだけで、手動台帳と読み取りAPIは維持されます。
+
 Use a dedicated GCP project for TAC Seed. The Firestore Admin SDK uses IAM rather than Firestore Security Rules, so project isolation and the runtime's single `roles/datastore.user` grant are the practical V0 boundary.
 
 ## Required human values
