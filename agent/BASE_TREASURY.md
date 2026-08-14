@@ -50,6 +50,14 @@ Indexerは履歴候補を列挙するだけです。監視walletがsenderの取�
 
 初回は`shadow`でexplorer、receipt、既存手動台帳と比較してください。重複・欠損・gas帰属誤りがあれば`disabled`へ戻し、checkpointを進めないでください。
 
+## Alert・metrics・rate limit
+
+`TAC_ALERT_MODE=log`を初期値とし、`LOW_GAS`、価格停止/陳腐化、残高急変、snapshot stale、RPC全停止、Indexer遅延、chain/asset mismatchを状態遷移としてFirestoreへ保存します。同じ異常は`TAC_ALERT_COOLDOWN_SECONDS`内で抑止し、復旧は一度だけ通知します。残高急変は`TAC_ALERT_BALANCE_CHANGE_ABSOLUTE_JPY`と`TAC_ALERT_BALANCE_CHANGE_PERCENT`の両方を明示した場合のみ有効です。Webhookは`TAC_ALERT_MODE=webhook`と`TAC_ALERT_WEBHOOK_URL`で有効化し、配信失敗はsnapshot保存を失敗させません。
+
+HTTP、RPC、価格、snapshot、Indexer、alert、rate limitはCloud Loggingで集計可能なJSON eventを出します。Authorization、token、Webhook URL、credential入りURL、外部レスポンス本文は出力しません。
+
+rate limitは`disabled`/`observe`/`enforce`を段階切替できます。`/healthz`はIP、認証失敗はIP、`/api/v1/*`と`/mcp`はtoken fingerprint、`/internal/monitor`はScheduler identity単位です。超過時は`429`と`Retry-After`を返します。メモリbackendはCloud Run `max=1`専用であり、複数instance化前に共有backendへ交換してください。`/healthz`は依存先を読まないshallow healthのまま、`GET /api/v1/health/deep`はBearer認証後にRPC/asset、snapshot、Indexer設定を確認します。
+
 ## 人間承認境界
 
 ```text

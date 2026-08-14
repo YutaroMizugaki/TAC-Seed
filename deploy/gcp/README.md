@@ -115,6 +115,30 @@ Also:
 - retain default Logging duration and do not export logs;
 - review Billing and Vercel Usage monthly.
 
+## Monitoring rollout
+
+Keep Cloud Run at `--max=1` while the in-memory rate-limit backend is used. Deploy in this order:
+
+1. `TAC_ALERT_MODE=log` and `TAC_RATE_LIMIT_MODE=observe`.
+2. Configure the read-only Indexer in `shadow` and compare its result with explorer and RPC receipts.
+3. Tune rate limits from `rate_limit` JSON events, then switch to `enforce`.
+4. Store the Webhook URL in Secret Manager and switch alerts to `webhook` only after checking false positives.
+5. Switch the Indexer to `write` only after gas attribution and duplicate checks pass.
+
+The unauthenticated `GET /healthz` remains shallow. The authenticated `GET /api/v1/health/deep` verifies Base RPC/asset access and reports snapshot schema/time and Indexer mode without returning credentials.
+
+Cloud Logging JSON events use `event` values `http_request`, `rpc_attempt`, `price_fetch`, `snapshot_generation`, `indexer_run`, `alert_transition`, `alert_delivery`, and `rate_limit`. Example free logs-based counters:
+
+```bash
+gcloud logging metrics create tac_seed_http_errors --description='TAC Seed HTTP 5xx' --log-filter='jsonPayload.event="http_request" AND jsonPayload.status>=500'
+gcloud logging metrics create tac_seed_rpc_failures --description='TAC Seed RPC failures' --log-filter='jsonPayload.event="rpc_attempt" AND jsonPayload.outcome="failure"'
+gcloud logging metrics create tac_seed_rate_limited --description='TAC Seed rate limit overages' --log-filter='jsonPayload.event="rate_limit" AND jsonPayload.overLimit=true'
+```
+
+Create Cloud Monitoring alert policies for sustained RPC failures, stale snapshots, Indexer lag, and failed Webhook delivery through the console or reviewed policy files. Do not include wallet secrets, bearer tokens, full RPC URLs, Indexer tokens, or Webhook URLs in filters or notification text.
+
+Rollback order: set `TAC_ALERT_MODE=log`, `TAC_RATE_LIMIT_MODE=observe` (or `disabled` if it blocks Scheduler/Dashboard), and `TAC_BASE_INDEXER_MODE=disabled`. The versioned snapshot reader, verified RPC failover, manual ledger, Dashboard, and read-only API remain available. If any log contains a secret, disable the affected adapter, revoke the credential, and investigate before re-enabling it.
+
 ## First-money gate
 
 Cloud deployment is read-only. Before any 1,000 JPYC transaction, verify the dashboard for at least 24 hours, run `verify-vault` locally, perform deposit locally, confirm shares, withdraw locally to the same wallet, and compare the chain state with the dashboard. No cloud component is authorized to sign.

@@ -5,6 +5,7 @@ import type { PauseState, PauseStore } from "./pause-store.js";
 import type { BaseTreasurySnapshot } from "../base/treasury-service.js";
 import { assertBaseSnapshotV1, readBaseSnapshotDocument } from "../base/snapshot-schema.js";
 import type { BaseIndexerCheckpoint, BaseIndexerCheckpointStore } from "../base/transaction-indexer.js";
+import type { AlertState, AlertStateStore } from "../monitoring/alerts.js";
 
 function clean<T extends Record<string, unknown>>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as T;
@@ -140,6 +141,26 @@ export class FirestoreIndexerCheckpointStore implements BaseIndexerCheckpointSto
 
   async write(checkpoint: BaseIndexerCheckpoint): Promise<void> {
     await this.firestore.doc(this.documentPath).set(checkpoint);
+  }
+}
+
+export class FirestoreAlertStateStore implements AlertStateStore {
+  constructor(
+    private readonly firestore: Firestore,
+    private readonly collectionName = "tac_seed_alert_state",
+  ) {}
+
+  private reference(key: string) {
+    return this.firestore.collection(this.collectionName).doc(createHash("sha256").update(key).digest("hex"));
+  }
+
+  async read(key: string): Promise<AlertState | null> {
+    const document = await this.reference(key).get();
+    return document.exists ? document.data() as AlertState : null;
+  }
+
+  async write(key: string, state: AlertState): Promise<void> {
+    await this.reference(key).set(state);
   }
 }
 
