@@ -56,7 +56,7 @@ Indexerは履歴候補を列挙するだけです。監視walletがsenderの取�
 
 HTTP、RPC、価格、snapshot、Indexer、alert、rate limitはCloud Loggingで集計可能なJSON eventを出します。Authorization、token、Webhook URL、credential入りURL、外部レスポンス本文は出力しません。
 
-rate limitは`disabled`/`observe`/`enforce`を段階切替できます。`/healthz`はIP、認証失敗はIP、`/api/v1/*`と`/mcp`はtoken fingerprint、`/internal/monitor`はScheduler identity単位です。超過時は`429`と`Retry-After`を返します。メモリbackendはCloud Run `max=1`専用であり、複数instance化前に共有backendへ交換してください。`/healthz`は依存先を読まないshallow healthのまま、`GET /api/v1/health/deep`はBearer認証後にRPC/asset、snapshot、Indexer設定を確認します。
+rate limitは`disabled`/`observe`/`enforce`を段階切替できます。`/health`はIP、認証失敗はIP、`/api/v1/*`と`/mcp`はtoken fingerprint、`/internal/monitor`はScheduler identity単位です。超過時は`429`と`Retry-After`を返します。メモリbackendはCloud Run `max=1`専用であり、複数instance化前に共有backendへ交換してください。`/health`は依存先を読まないshallow healthのまま、`GET /api/v1/health/deep`はBearer認証後にRPC/asset、snapshot、Indexer設定を確認します。Cloud Runでは末尾が`z`の一部パスが予約されるため、デプロイ後のprobeには`/healthz`を使用しません。
 
 ## 人間承認境界
 
