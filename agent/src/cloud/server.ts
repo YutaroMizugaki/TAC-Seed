@@ -160,7 +160,9 @@ async function evaluateAlertsSafely(signals: AlertSignal[]): Promise<void> {
 
 async function handler(request: IncomingMessage, response: ServerResponse): Promise<void> {
   const url = new URL(request.url ?? "/", "http://localhost");
-  if (request.method === "GET" && url.pathname === "/healthz") {
+  // Cloud Run reserves some paths ending in "z". Keep /healthz as a local
+  // compatibility alias, but use /health for deployed probes and clients.
+  if (request.method === "GET" && (url.pathname === "/health" || url.pathname === "/healthz")) {
     if (!await rateAllowed(request, response, "health", clientIp(request))) return;
     json(response, 200, { ok: true, mode: "read-only", treasuryMode, autoDepositEnabled: false });
     return;

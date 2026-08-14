@@ -70,7 +70,7 @@ gcloud run deploy tac-seed-api \
   --set-secrets="TAC_READ_API_TOKEN=tac-seed-read-api-token:latest"
 ```
 
-Public access is required for the Vercel server. Every data route still requires the 256-bit read token. Only `/healthz` is unauthenticated. The API has no transaction endpoints.
+Public access is required for the Vercel server. Every data route still requires the 256-bit read token. Only `/health` is unauthenticated. The API has no transaction endpoints. Do not use `/healthz` for Cloud Run probes because Cloud Run reserves some paths ending in `z`.
 
 The same service also exposes a read-only MCP Streamable HTTP endpoint at `POST /mcp`. It uses the same Bearer token and contains only portfolio, transaction-ledger, and system-status reads. If a browser-based MCP client sends an Origin header, add its exact origin with `TAC_MCP_ALLOWED_ORIGINS`; unexpected origins are denied. Do not add transaction or signer capabilities to MCP.
 
@@ -125,7 +125,7 @@ Keep Cloud Run at `--max=1` while the in-memory rate-limit backend is used. Depl
 4. Store the Webhook URL in Secret Manager and switch alerts to `webhook` only after checking false positives.
 5. Switch the Indexer to `write` only after gas attribution and duplicate checks pass.
 
-The unauthenticated `GET /healthz` remains shallow. The authenticated `GET /api/v1/health/deep` verifies Base RPC/asset access and reports snapshot schema/time and Indexer mode without returning credentials.
+The unauthenticated `GET /health` remains shallow. The authenticated `GET /api/v1/health/deep` verifies Base RPC/asset access and reports snapshot schema/time and Indexer mode without returning credentials.
 
 Cloud Logging JSON events use `event` values `http_request`, `rpc_attempt`, `price_fetch`, `snapshot_generation`, `indexer_run`, `alert_transition`, `alert_delivery`, and `rate_limit`. Example free logs-based counters:
 
