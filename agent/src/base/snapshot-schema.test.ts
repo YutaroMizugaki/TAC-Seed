@@ -8,6 +8,7 @@ import { buildBaseTreasurySnapshot } from "./treasury-service.js";
 const wallet = getAddress("0x0000000000000000000000000000000000000001");
 const config: BaseTreasuryConfig = {
   rpcUrl: "http://localhost",
+  rpcUrls: ["http://localhost"],
   walletAddress: wallet,
   usdcAddress: BASE_USDC_ADDRESS,
   targetUsdcBps: 7_000n,

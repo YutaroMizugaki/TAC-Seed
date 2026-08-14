@@ -5,6 +5,7 @@ import { loadBaseTreasuryConfig } from "./config.js";
 import { CoinbaseJpyPriceProvider } from "./price-provider.js";
 import { BaseTreasuryService } from "./treasury-service.js";
 import { DefiOpportunityService } from "./defi-opportunities.js";
+import { BaseRpcPool } from "./rpc-provider.js";
 
 function argument(name: string): string | undefined {
   const index = process.argv.indexOf(name);
@@ -15,8 +16,9 @@ const command = process.argv[2];
 const storageConfig = loadConfig();
 const stores = createStores(storageConfig);
 const config = loadBaseTreasuryConfig();
-const provider = new JsonRpcProvider(config.rpcUrl, 8453, { staticNetwork: true });
-const service = new BaseTreasuryService(config, provider, new CoinbaseJpyPriceProvider(
+const rpc = new BaseRpcPool(config);
+const marketProvider = new JsonRpcProvider(config.rpcUrls[0], 8453, { staticNetwork: true });
+const service = new BaseTreasuryService(config, rpc, new CoinbaseJpyPriceProvider(
   config.ethJpyPrice,
   config.usdcJpyPrice,
   fetch,
@@ -28,7 +30,7 @@ try {
     console.log(JSON.stringify(await service.read(), null, 2));
   } else if (command === "opportunities") {
     await service.assertChainAndAsset();
-    console.log(JSON.stringify(await new DefiOpportunityService(provider).read(), null, 2));
+    console.log(JSON.stringify(await new DefiOpportunityService(marketProvider).read(), null, 2));
   } else if (command === "gas:record") {
     const amount = argument("--eth");
     const txHash = argument("--tx-hash");
@@ -40,5 +42,6 @@ try {
     throw new Error("Usage: npm run tac:base -- <portfolio|opportunities|gas:record --eth 0.000001 [--tx-hash 0x...]>");
   }
 } finally {
-  provider.destroy();
+  rpc.destroy();
+  marketProvider.destroy();
 }

@@ -17,6 +17,7 @@ const walletB = getAddress("0x0000000000000000000000000000000000000002");
 
 const config: BaseTreasuryConfig = {
   rpcUrl: "http://localhost",
+  rpcUrls: ["http://localhost"],
   walletAddress: walletA,
   usdcAddress: BASE_USDC_ADDRESS,
   targetUsdcBps: 7_000n,

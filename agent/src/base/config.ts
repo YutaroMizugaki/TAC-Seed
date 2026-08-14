@@ -6,6 +6,7 @@ export const BASE_USDC_DECIMALS = 6;
 
 export type BaseTreasuryConfig = {
   rpcUrl: string;
+  rpcUrls: string[];
   walletAddress: string;
   usdcAddress: string;
   targetUsdcBps: bigint;
@@ -16,6 +17,22 @@ export type BaseTreasuryConfig = {
   ethJpyPrice?: string;
   usdcJpyPrice?: string;
 };
+
+export function parseBaseRpcUrls(env: NodeJS.ProcessEnv): string[] {
+  const configured = env.TAC_BASE_RPC_URLS;
+  const values = configured == null
+    ? [env.TAC_BASE_RPC_URL ?? "https://mainnet.base.org"]
+    : configured.split(",").map((value) => value.trim());
+  if (values.length === 0 || values.some((value) => value.length === 0)) {
+    throw new Error("TAC_BASE_RPC_URLS must not contain empty entries");
+  }
+  for (const value of values) {
+    const protocol = new URL(value).protocol;
+    if (protocol !== "http:" && protocol !== "https:") throw new Error("Base RPC URLs must use HTTP(S)");
+  }
+  if (new Set(values).size !== values.length) throw new Error("TAC_BASE_RPC_URLS must not contain duplicates");
+  return values;
+}
 
 function positiveInteger(value: string | undefined, fallback: string, name: string): number {
   const parsed = Number(value ?? fallback);
@@ -37,8 +54,10 @@ export function loadBaseTreasuryConfig(env: NodeJS.ProcessEnv = process.env): Ba
   if (targetUsdcBps + targetEthBps !== 10_000n) throw new Error("Base allocation targets must total 10000 bps");
   const configuredUsdc = getAddress(env.TAC_BASE_USDC_ADDRESS ?? BASE_USDC_ADDRESS);
   if (configuredUsdc !== BASE_USDC_ADDRESS) throw new Error(`TAC_BASE_USDC_ADDRESS must remain fixed at ${BASE_USDC_ADDRESS}`);
+  const rpcUrls = parseBaseRpcUrls(env);
   return {
-    rpcUrl: env.TAC_BASE_RPC_URL ?? "https://mainnet.base.org",
+    rpcUrl: rpcUrls[0]!,
+    rpcUrls,
     walletAddress: getAddress(wallet),
     usdcAddress: configuredUsdc,
     targetUsdcBps,

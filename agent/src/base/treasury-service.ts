@@ -1,13 +1,9 @@
-import { Contract, JsonRpcProvider, formatEther, formatUnits, parseEther } from "ethers";
+import { formatEther, formatUnits, parseEther } from "ethers";
 import type { LedgerEntry, LedgerStore } from "../v0/ledger.js";
 import { BASE_CHAIN_ID, BASE_USDC_DECIMALS, type BaseTreasuryConfig } from "./config.js";
 import { createPriceObservation, formatJpyMicros, parseJpyMicros, type JpyPriceProvider, type JpyPrices } from "./price-provider.js";
+import type { BaseRpcPool } from "./rpc-provider.js";
 
-const ERC20_ABI = [
-  "function balanceOf(address) view returns (uint256)",
-  "function decimals() view returns (uint8)",
-  "function symbol() view returns (string)",
-] as const;
 const WEI = 10n ** 18n;
 const USDC_SCALE = 10n ** BigInt(BASE_USDC_DECIMALS);
 export const BASE_SNAPSHOT_SCHEMA_VERSION = 1 as const;
@@ -227,44 +223,21 @@ export function mergeLiveBalancesWithCachedMarket(
 export class BaseTreasuryService {
   constructor(
     readonly config: BaseTreasuryConfig,
-    readonly provider: JsonRpcProvider,
+    readonly rpc: BaseRpcPool,
     private readonly prices: JpyPriceProvider,
     private readonly ledger: LedgerStore,
   ) {}
 
   async assertChain(): Promise<void> {
-    const chainId = BigInt(await this.provider.send("eth_chainId", []));
-    if (chainId !== BASE_CHAIN_ID) throw new Error(`Wrong chain: expected Base 8453, received ${chainId}`);
+    await this.rpc.assertChainAndAsset();
   }
 
   async assertChainAndAsset(): Promise<void> {
-    await this.assertChain();
-    const usdc = new Contract(this.config.usdcAddress, ERC20_ABI, this.provider);
-    const [code, decimals, symbol] = await Promise.all([
-      this.provider.getCode(this.config.usdcAddress), usdc.decimals(), usdc.symbol(),
-    ]);
-    if (code === "0x" || Number(decimals) !== BASE_USDC_DECIMALS || symbol !== "USDC") {
-      throw new Error("Base canonical USDC verification failed");
-    }
+    await this.rpc.assertChainAndAsset();
   }
 
   async readOnchain(): Promise<OnchainBalances> {
-    await this.assertChain();
-    const usdc = new Contract(this.config.usdcAddress, ERC20_ABI, this.provider);
-    const [blockNumber, usdcUnits, ethWei] = await Promise.all([
-      this.provider.getBlockNumber(),
-      usdc.balanceOf(this.config.walletAddress) as Promise<bigint>,
-      this.provider.getBalance(this.config.walletAddress),
-    ]);
-    const block = await this.provider.getBlock(blockNumber);
-    return {
-      blockNumber,
-      ...(block?.hash && { blockHash: block.hash }),
-      rpcProvider: "configured-primary",
-      wallet: this.config.walletAddress,
-      usdcUnits,
-      ethWei,
-    };
+    return this.rpc.readSnapshot();
   }
 
   async readWithMarket(onchain: OnchainBalances): Promise<BaseTreasurySnapshot> {
@@ -280,7 +253,6 @@ export class BaseTreasuryService {
   }
 
   async read(): Promise<BaseTreasurySnapshot> {
-    await this.assertChainAndAsset();
     return this.readWithMarket(await this.readOnchain());
   }
 }

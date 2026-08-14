@@ -24,6 +24,8 @@ TAC_BASE_RPC_URL=https://mainnet.base.org \
 npm run tac:base -- portfolio
 ```
 
+本番では`TAC_BASE_RPC_URLS=https://primary.example,https://secondary.example`を優先順位順に設定できます。未設定時は従来の`TAC_BASE_RPC_URL`を使用します。空要素、重複、HTTP(S)以外は起動時に拒否します。各providerはchain IDとcanonical USDCを独立検証し、block number、block hash、ETH、USDCを同じprovider・同じblock tagから読みます。失敗時は読取単位全体をsecondaryで再実行し、短時間circuitを開きます。応答とログにはURLではなくhash化したprovider IDだけを残します。
+
 円換算はCoinbase公開レートを参照します。再現可能なテストやネットワーク分離環境では、`TAC_ETH_JPY_PRICE`と`TAC_USDC_JPY_PRICE`を両方設定できます。取得失敗時に古い価格を正常値として扱いません。
 
 Portfolio snapshotは`schemaVersion: 1`、生成時刻、chain/block、RPC provider ID、価格の`observedAt`/`fetchedAt`/`ageSeconds`、cache利用有無を返します。`TAC_PRICE_MAX_AGE_SECONDS`（既定900秒）を超えた価格では円評価、配分、DeFi比較を返さず、`PRICING_STALE`とします。versionなしの旧Firestore documentは読み取り境界でv1へ変換して記録し、未知versionは拒否します。

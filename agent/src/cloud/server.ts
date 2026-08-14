@@ -15,6 +15,7 @@ import { createStores } from "../v0/store-factory.js";
 import { JsonRpcProvider } from "ethers";
 import type { TacSeedReadService } from "./read-service.js";
 import { DefiOpportunityService } from "../base/defi-opportunities.js";
+import { BaseRpcPool } from "../base/rpc-provider.js";
 
 const config = loadConfig();
 const treasuryMode = process.env.TAC_TREASURY_MODE ?? "base-usdc";
@@ -35,9 +36,10 @@ const googleAuth = new OAuth2Client();
 const stores = createStores(config);
 const core = treasuryMode === "legacy-jpyc" ? new TacSeedCore(config, stores) : undefined;
 const baseConfig = treasuryMode === "base-usdc" ? loadBaseTreasuryConfig() : undefined;
-const baseProvider = baseConfig ? new JsonRpcProvider(baseConfig.rpcUrl, 8453, { staticNetwork: true }) : undefined;
-const baseTreasury = baseConfig && baseProvider
-  ? new BaseTreasuryService(baseConfig, baseProvider, new CoinbaseJpyPriceProvider(
+const baseRpc = baseConfig ? new BaseRpcPool(baseConfig) : undefined;
+const baseMarketProvider = baseConfig ? new JsonRpcProvider(baseConfig.rpcUrls[0], 8453, { staticNetwork: true }) : undefined;
+const baseTreasury = baseConfig && baseRpc
+  ? new BaseTreasuryService(baseConfig, baseRpc, new CoinbaseJpyPriceProvider(
     baseConfig.ethJpyPrice,
     baseConfig.usdcJpyPrice,
     fetch,
@@ -45,7 +47,7 @@ const baseTreasury = baseConfig && baseProvider
   ), stores.ledger)
   : undefined;
 const read: TacSeedReadService = baseTreasury
-  ? createBaseTreasuryReadService(baseTreasury, stores, new DefiOpportunityService(baseProvider!))
+  ? createBaseTreasuryReadService(baseTreasury, stores, new DefiOpportunityService(baseMarketProvider!))
   : createTacSeedReadService(core!, config.monitoredWallets);
 const port = Number(process.env.PORT ?? "8080");
 const mcpAllowedOrigins = new Set(
@@ -147,5 +149,5 @@ server.headersTimeout = 10_000;
 server.listen(port, "0.0.0.0", () => console.info(JSON.stringify({ event: "server_started", port, mode: "read-only" })));
 
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
-  process.on(signal, () => server.close(() => { core?.provider.destroy(); baseProvider?.destroy(); process.exit(0); }));
+  process.on(signal, () => server.close(() => { core?.provider.destroy(); baseRpc?.destroy(); baseMarketProvider?.destroy(); process.exit(0); }));
 }
