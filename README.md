@@ -165,6 +165,10 @@ CONFIG はパラメータを即時変更できません。
 - Solidity custom error + 重要イベント
 - 通常送金経路は `executeGrantProposal` のみ。別経路は固定受取先への終端的 `executeDissolution` のみ
 
+## エージェント開発
+
+Cursor エージェント向けの常時契約は [`AGENTS.md`](AGENTS.md)。人間向けの切り方（暴発防止・トークン・陳腐化しない書き方）は [`docs/CURSOR_HARNESS.md`](docs/CURSOR_HARNESS.md)。
+
 ## 開発環境
 
 ### 前提

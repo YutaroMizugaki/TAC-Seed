@@ -1,0 +1,12 @@
+---
+description: TAC Seed agent, MCP, and signer boundaries.
+globs: agent/**/*.ts,agent/**/*.md
+alwaysApply: false
+---
+
+- Default path is Base + USDC read-only. Canonical policy: `agent/BASE_TREASURY.md`. Canonical MCP surface: `agent/MCP.md`.
+- Do not add MCP/Cloud tools that sign, swap, deposit, withdraw, redeem, pause, or broadcast.
+- Do not put private keys, keystores, wallet passwords, or KMS sign permissions in Cloud Run / MCP env.
+- Do not change the pinned Base USDC address or default `TAC_TREASURY_MODE`.
+- `agent/src/v0/` and `agent/src/execution/` are compatibility/execution code. Do not enable them for the default cloud path.
+- After edits: `cd agent && npm run test:v0`. Add a test when changing policy, parsing, or MCP registration.

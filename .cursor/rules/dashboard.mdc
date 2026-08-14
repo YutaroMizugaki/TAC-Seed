@@ -1,0 +1,10 @@
+---
+description: Read-only dashboard constraints.
+globs: dashboard/**/*.ts,dashboard/**/*.tsx
+alwaysApply: false
+---
+
+- Dashboard is display and copy-assist only. No signing, no embedded secrets, no new wallet backends.
+- Read API and Base fallback live in `dashboard/lib/`. Reuse them; do not add a second data path.
+- Keep Vercel Hobby assumptions. Do not add paid analytics, auth vendors, or server-side key material.
+- After edits: `cd dashboard && npm run lint`.

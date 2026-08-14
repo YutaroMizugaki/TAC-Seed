@@ -1,0 +1,11 @@
+---
+description: FundOS Solidity invariants. Apply when editing contracts.
+globs: contracts/src/**/*.sol,contracts/test/**/*.sol,contracts/script/**/*.sol
+alwaysApply: false
+---
+
+- Edit `contracts/src`, `contracts/test`, and `contracts/script` only. Do not modify `contracts/lib/`.
+- Do not add JPYC withdrawal, owner rescue, `receive`, or arbitrary `transfer` paths. Accounting split (protected principal vs grant budget) stays intact.
+- Do not weaken pause, timelock, approval count, or role separation. Read `README.md` and the existing contracts instead of restating policy here.
+- Prefer a failing Foundry test in `contracts/test/` before changing production Solidity.
+- After edits: `cd contracts && forge fmt && forge test -vv`. Do not `--broadcast`.

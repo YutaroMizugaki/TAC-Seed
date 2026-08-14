@@ -1,0 +1,10 @@
+---
+description: Cloud deploy cost and secret boundaries.
+globs: deploy/**,cloudbuild.yaml,COST_REPORT.md
+alwaysApply: false
+---
+
+- Cloud Run and Vercel stay read-only. No signer, seed, or KMS in those services.
+- Do not add billed GCP/Vercel products, extra schedulers, or always-on compute. Cost ceiling: `COST_REPORT.md`.
+- Deploy steps live in `deploy/gcp/README.md`. Do not paste a second runbook into new files.
+- Agent sessions do not apply production infra changes unless the user explicitly asked.

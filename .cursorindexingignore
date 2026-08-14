@@ -1,0 +1,8 @@
+# Vendor and generated trees. Agent may still open a known path; search should not ingest them.
+contracts/lib/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+agent/dist/
+dashboard/.next/
+**/package-lock.json
