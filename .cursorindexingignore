@@ -1,0 +1,17 @@
+# Dependencies and large vendor trees
+**/node_modules/
+contracts/lib/
+
+# Build output and caches
+agent/dist/
+dashboard/.next/
+.vercel/
+contracts/out/
+contracts/cache/
+coverage/
+**/*.tsbuildinfo
+
+# Runtime-generated records
+agent/data/
+agent/state/
+contracts/broadcast/

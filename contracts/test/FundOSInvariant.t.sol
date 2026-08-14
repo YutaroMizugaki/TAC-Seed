@@ -23,6 +23,8 @@ contract FundOSHandler is Test {
     address public approver2 = makeAddr("handlerApprover2");
     address public executor = makeAddr("handlerExecutor");
 
+    uint256 public ghostPrincipalDonated;
+    uint256 public ghostGrantBudgetFunded;
     uint256 public ghostExecutedGrants;
 
     constructor() {
@@ -63,6 +65,7 @@ contract FundOSHandler is Test {
         vm.startPrank(donor);
         treasury.donatePrincipal(amount, keccak256(abi.encodePacked("p", amount)));
         vm.stopPrank();
+        ghostPrincipalDonated += amount;
     }
 
     function fundGrantBudget(uint96 amount) external {
@@ -70,6 +73,7 @@ contract FundOSHandler is Test {
         vm.startPrank(donor);
         treasury.fundGrantBudget(amount, keccak256(abi.encodePacked("b", amount)));
         vm.stopPrank();
+        ghostGrantBudgetFunded += amount;
     }
 
     function executeGrant(uint96 amount) external {
@@ -130,7 +134,32 @@ contract FundOSInvariantTest is StdInvariant, Test {
         );
     }
 
-    function invariant_principal_never_decreases_from_grants() public view {
-        assertGe(handler.treasury().protectedPrincipal(), 0);
+    function invariant_principal_matches_successful_donations() public view {
+        assertEq(handler.treasury().protectedPrincipal(), handler.ghostPrincipalDonated());
+    }
+
+    function invariant_grant_budget_matches_funding_less_execution() public view {
+        uint256 funded = handler.ghostGrantBudgetFunded();
+        uint256 executed = handler.ghostExecutedGrants();
+        assertLe(executed, funded);
+        assertEq(
+            handler.treasury().availableGrantBudget(),
+            funded - executed
+        );
+    }
+
+    function invariant_recipient_balance_matches_executed_grants() public view {
+        MockJPYC jpyc = handler.jpyc();
+        assertEq(jpyc.balanceOf(handler.recipient()), handler.ghostExecutedGrants());
+    }
+
+    function invariant_treasury_balance_matches_net_inflows() public view {
+        uint256 funded = handler.ghostGrantBudgetFunded();
+        uint256 executed = handler.ghostExecutedGrants();
+        assertLe(executed, funded);
+        assertEq(
+            handler.treasury().totalTreasuryAssets(),
+            handler.ghostPrincipalDonated() + funded - executed
+        );
     }
 }
