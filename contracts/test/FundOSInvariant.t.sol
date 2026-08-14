@@ -142,10 +142,7 @@ contract FundOSInvariantTest is StdInvariant, Test {
         uint256 funded = handler.ghostGrantBudgetFunded();
         uint256 executed = handler.ghostExecutedGrants();
         assertLe(executed, funded);
-        assertEq(
-            handler.treasury().availableGrantBudget(),
-            funded - executed
-        );
+        assertEq(handler.treasury().availableGrantBudget(), funded - executed);
     }
 
     function invariant_recipient_balance_matches_executed_grants() public view {
