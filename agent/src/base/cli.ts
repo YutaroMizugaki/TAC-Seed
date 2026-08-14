@@ -16,7 +16,12 @@ const storageConfig = loadConfig();
 const stores = createStores(storageConfig);
 const config = loadBaseTreasuryConfig();
 const provider = new JsonRpcProvider(config.rpcUrl, 8453, { staticNetwork: true });
-const service = new BaseTreasuryService(config, provider, new CoinbaseJpyPriceProvider(config.ethJpyPrice, config.usdcJpyPrice), stores.ledger);
+const service = new BaseTreasuryService(config, provider, new CoinbaseJpyPriceProvider(
+  config.ethJpyPrice,
+  config.usdcJpyPrice,
+  fetch,
+  config.priceMaxAgeSeconds,
+), stores.ledger);
 
 try {
   if (command === "portfolio") {

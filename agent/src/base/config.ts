@@ -12,9 +12,16 @@ export type BaseTreasuryConfig = {
   targetEthBps: bigint;
   allocationToleranceBps: bigint;
   minGasWei: bigint;
+  priceMaxAgeSeconds: number;
   ethJpyPrice?: string;
   usdcJpyPrice?: string;
 };
+
+function positiveInteger(value: string | undefined, fallback: string, name: string): number {
+  const parsed = Number(value ?? fallback);
+  if (!Number.isSafeInteger(parsed) || parsed <= 0) throw new Error(`${name} must be a positive integer`);
+  return parsed;
+}
 
 function bps(value: string | undefined, fallback: string, name: string): bigint {
   const parsed = BigInt(value ?? fallback);
@@ -38,6 +45,7 @@ export function loadBaseTreasuryConfig(env: NodeJS.ProcessEnv = process.env): Ba
     targetEthBps,
     allocationToleranceBps: bps(env.TAC_BASE_ALLOCATION_TOLERANCE_BPS, "500", "TAC_BASE_ALLOCATION_TOLERANCE_BPS"),
     minGasWei: BigInt(env.TAC_BASE_MIN_GAS_WEI ?? "50000000000000"),
+    priceMaxAgeSeconds: positiveInteger(env.TAC_PRICE_MAX_AGE_SECONDS, "900", "TAC_PRICE_MAX_AGE_SECONDS"),
     ethJpyPrice: env.TAC_ETH_JPY_PRICE,
     usdcJpyPrice: env.TAC_USDC_JPY_PRICE,
   };

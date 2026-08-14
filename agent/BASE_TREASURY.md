@@ -26,6 +26,10 @@ npm run tac:base -- portfolio
 
 円換算はCoinbase公開レートを参照します。再現可能なテストやネットワーク分離環境では、`TAC_ETH_JPY_PRICE`と`TAC_USDC_JPY_PRICE`を両方設定できます。取得失敗時に古い価格を正常値として扱いません。
 
+Portfolio snapshotは`schemaVersion: 1`、生成時刻、chain/block、RPC provider ID、価格の`observedAt`/`fetchedAt`/`ageSeconds`、cache利用有無を返します。`TAC_PRICE_MAX_AGE_SECONDS`（既定900秒）を超えた価格では円評価、配分、DeFi比較を返さず、`PRICING_STALE`とします。versionなしの旧Firestore documentは読み取り境界でv1へ変換して記録し、未知versionは拒否します。
+
+Backend停止時のDashboard直接フォールバックは、Base chain IDとcanonical USDCのcode・decimals・symbolを検証できた同一blockのETH/USDC残高だけを表示します。価格、円評価、配分、DeFi、ガス円換算は表示せず、`BACKEND_UNAVAILABLE`の縮退バナーを出します。
+
 ## ガス代の記録
 
 Baseの取引レシートで実際に支払ったETHを確認後、監査台帳へ記録します。この操作は送金・署名・ブロードキャストを行いません。

@@ -9,9 +9,11 @@ test("loads the fixed Base 70/30 policy", () => {
   assert.equal(config.usdcAddress, BASE_USDC_ADDRESS);
   assert.equal(config.targetUsdcBps, 7_000n);
   assert.equal(config.targetEthBps, 3_000n);
+  assert.equal(config.priceMaxAgeSeconds, 900);
 });
 
 test("rejects an unknown USDC contract or invalid allocation", () => {
   assert.throws(() => loadBaseTreasuryConfig({ TAC_BASE_WALLET_ADDRESS: wallet, TAC_BASE_USDC_ADDRESS: wallet }), /must remain fixed/);
   assert.throws(() => loadBaseTreasuryConfig({ TAC_BASE_WALLET_ADDRESS: wallet, TAC_BASE_TARGET_USDC_BPS: "8000" }), /must total/);
+  assert.throws(() => loadBaseTreasuryConfig({ TAC_BASE_WALLET_ADDRESS: wallet, TAC_PRICE_MAX_AGE_SECONDS: "0" }), /positive integer/);
 });

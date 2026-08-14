@@ -37,7 +37,12 @@ const core = treasuryMode === "legacy-jpyc" ? new TacSeedCore(config, stores) : 
 const baseConfig = treasuryMode === "base-usdc" ? loadBaseTreasuryConfig() : undefined;
 const baseProvider = baseConfig ? new JsonRpcProvider(baseConfig.rpcUrl, 8453, { staticNetwork: true }) : undefined;
 const baseTreasury = baseConfig && baseProvider
-  ? new BaseTreasuryService(baseConfig, baseProvider, new CoinbaseJpyPriceProvider(baseConfig.ethJpyPrice, baseConfig.usdcJpyPrice), stores.ledger)
+  ? new BaseTreasuryService(baseConfig, baseProvider, new CoinbaseJpyPriceProvider(
+    baseConfig.ethJpyPrice,
+    baseConfig.usdcJpyPrice,
+    fetch,
+    baseConfig.priceMaxAgeSeconds,
+  ), stores.ledger)
   : undefined;
 const read: TacSeedReadService = baseTreasury
   ? createBaseTreasuryReadService(baseTreasury, stores, new DefiOpportunityService(baseProvider!))
