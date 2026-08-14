@@ -17,12 +17,14 @@ const walletB = getAddress("0x0000000000000000000000000000000000000002");
 
 const config: BaseTreasuryConfig = {
   rpcUrl: "http://localhost",
+  rpcUrls: ["http://localhost"],
   walletAddress: walletA,
   usdcAddress: BASE_USDC_ADDRESS,
   targetUsdcBps: 7_000n,
   targetEthBps: 3_000n,
   allocationToleranceBps: 500n,
   minGasWei: 50_000_000_000_000n,
+  priceMaxAgeSeconds: 900,
 };
 
 const onchain: OnchainBalances = {
@@ -36,7 +38,10 @@ const prices = {
   ethJpyMicros: 500_000_000_000n,
   usdcJpyMicros: 150_000_000n,
   source: "configured",
-  timestamp: "2026-08-12T00:00:00.000Z",
+  observedAt: new Date().toISOString(),
+  fetchedAt: new Date().toISOString(),
+  ageSeconds: 0,
+  stale: false,
 };
 
 function snapshotFor(wallet: string, blockNumber = 10) {
@@ -101,7 +106,7 @@ test("portfolio falls back to a cached snapshot as STALE when the live read fail
     readOnchain: async () => { throw new Error("rpc down"); },
   }), stores(cached));
   const result = await read.portfolio() as { risk: string; wallet: string };
-  assert.equal(result.risk, "STALE");
+  assert.equal(result.risk, "SNAPSHOT_STALE");
   assert.equal(result.wallet, walletA);
 });
 
@@ -125,13 +130,13 @@ test("portfolio keeps live balances when prices fail and merges matching cached 
     readWithMarket: async () => { throw new Error("coinbase down"); },
   }), stores(cached));
   const result = await read.portfolio() as {
-    wallet: string; blockNumber: number; assets: { usdc: { balance: string } }; pricing: { source: string }; risk: string;
+    wallet: string; blockNumber: number; assets: { usdc: { balance: string } }; pricing: { source: string } | null; risk: string;
   };
   assert.equal(result.wallet, walletA);
   assert.equal(result.blockNumber, 99);
   assert.equal(result.assets.usdc.balance, "100.0");
-  assert.match(result.pricing.source, /cached rates with live balances/);
-  assert.notEqual(result.risk, "STALE");
+  assert.match(result.pricing?.source ?? "", /cached rates with live balances/);
+  assert.notEqual(result.risk, "SNAPSHOT_STALE");
 });
 
 test("portfolio does not adopt an old wallet when prices fail and the cache wallet differs", async () => {
@@ -160,4 +165,6 @@ test("snapshotWithoutMarket still reports on-chain token balances", () => {
   assert.equal(snapshot.assets.usdc.balance, "100.0");
   assert.equal(snapshot.assets.eth.balance, "1.0");
   assert.equal(snapshot.risk, "PRICING_UNAVAILABLE");
+  assert.equal(snapshot.totalValueJpy, null);
+  assert.equal(snapshot.assets.usdc.allocationBps, null);
 });

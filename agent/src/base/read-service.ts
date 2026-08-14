@@ -44,7 +44,13 @@ export function createBaseTreasuryReadService(service: BaseTreasuryService, stor
         }
       } catch (error) {
         if (!usableCache) throw error;
-        return { ...usableCache, wallet: service.config.walletAddress, risk: "STALE" };
+        return {
+          ...usableCache,
+          degraded: true,
+          wallet: service.config.walletAddress,
+          risk: "SNAPSHOT_STALE",
+          provenance: { ...usableCache.provenance, cached: true },
+        };
       }
     },
     async transactions(limit = 50) {

@@ -22,6 +22,9 @@ export type PortfolioStatus = {
 };
 
 export type BasePortfolioStatus = {
+  schemaVersion: 1;
+  generatedAt: string;
+  degraded: boolean;
   phase: string;
   chain: string;
   chainId: number;
@@ -29,20 +32,24 @@ export type BasePortfolioStatus = {
   blockNumber: number;
   wallet: string;
   readOnly: boolean;
-  totalValueJpy: string;
+  totalValueJpy: string | null;
   assets: {
-    usdc: { address: string; balance: string; valueJpy: string; allocationBps: string; targetBps: string };
-    eth: { balance: string; valueJpy: string; allocationBps: string; targetBps: string; gasReserve: boolean };
+    usdc: { address: string; balance: string; valueJpy: string | null; allocationBps: string | null; targetBps: string };
+    eth: { balance: string; valueJpy: string | null; allocationBps: string | null; targetBps: string; gasReserve: boolean };
   };
-  costs: { recordedTransactions: number; totalGasEth: string; totalGasJpy: string; averageGasJpy: string; costRatioBps: string };
-  pricing: { source: string; timestamp: string; ethJpy: string; usdcJpy: string };
+  costs: { recordedTransactions: number; totalGasEth: string; totalGasJpy: string | null; averageGasJpy: string | null; costRatioBps: string | null } | null;
+  pricing: { source: string; observedAt: string; fetchedAt: string; ageSeconds: number; stale: boolean; ethJpy: string; usdcJpy: string } | null;
   allocationStatus: string;
   risk: string;
-  defi: { enabled: boolean; activationThresholdJpy: string; candidates: string[] };
-  btc: { enabled: boolean; activationThresholdJpy: string };
+  defi: { enabled: boolean; activationThresholdJpy: string; candidates: string[] } | null;
+  btc: { enabled: boolean; activationThresholdJpy: string } | null;
+  provenance: { chainId: 8453; blockNumber: number; blockHash?: string; rpcProvider: string; priceSource?: string; cached: boolean };
 };
 
 export type BaseBalanceStatus = {
+  schemaVersion: 1;
+  generatedAt: string;
+  degraded: boolean;
   chain: "Base";
   chainId: number;
   timestamp: string;
@@ -52,6 +59,7 @@ export type BaseBalanceStatus = {
     usdc: { address: string; balance: string };
     eth: { balance: string };
   };
+  provenance: { chainId: 8453; blockNumber: number; blockHash?: string; rpcProvider: string; cached: boolean };
 };
 
 export type DefiOpportunities = {
@@ -101,10 +109,20 @@ export async function api<T>(path: string, revalidate = 3600): Promise<T> {
       signal: AbortSignal.timeout(5_000),
     });
     if (!response.ok) throw new Error(`TAC Seed API returned ${response.status}`);
-    return response.json() as Promise<T>;
+    const body = await response.json() as T;
+    if (path.startsWith("/api/v1/portfolio")) assertSupportedBasePortfolio(body);
+    return body;
   } catch (error) {
     console.warn("Primary TAC Seed API unavailable; using read-only Base fallback", error);
     const { directBaseFallback } = await import("./direct-base");
     return directBaseFallback<T>(path);
+  }
+}
+
+function assertSupportedBasePortfolio(value: unknown): asserts value is BasePortfolioStatus {
+  if (value == null || typeof value !== "object") throw new Error("Portfolio response is invalid");
+  const snapshot = value as Partial<BasePortfolioStatus>;
+  if (snapshot.chain === "Base" && snapshot.schemaVersion !== 1) {
+    throw new Error(`Unsupported Base snapshot schemaVersion: ${String(snapshot.schemaVersion)}`);
   }
 }
