@@ -1,0 +1,4 @@
+interface:
+  display_name: "Verify Change"
+  short_description: "Run only checks required by changed repository areas"
+  default_prompt: "Use $verify-change to verify the current repository changes."

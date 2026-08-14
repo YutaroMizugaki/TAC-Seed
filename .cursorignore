@@ -1,0 +1,25 @@
+# Environment and credentials
+.env*
+**/.env*
+.npmrc
+.pypirc
+**/*credentials*.json
+**/application_default_credentials.json
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+
+# Wallet and signer material
+**/*keystore*.json
+**/*mnemonic*
+**/*seed-phrase*
+tac-seed-wallet.json
+agent/secrets/
+
+# Private runtime and execution records
+agent/data/
+agent/state/
+contracts/broadcast/
+**/*signed-transaction*
+**/*raw-transaction*
